@@ -612,6 +612,9 @@
         <h3 class="text-lg font-extrabold text-purple-950">⚖️ Outfit Comparison</h3>
         <button onclick="closeModal('compareModal')" class="font-bold text-purple-700 text-lg">✕</button>
       </div>
+      <div id="compareVerdict"
+        class="hidden rounded-2xl bg-gradient-to-r from-purple-900 via-fuchsia-900 to-indigo-900 text-white px-4 py-3 text-xs sm:text-sm font-medium shadow">
+      </div>
       <div id="compareContent" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
     </div>
   </div>
@@ -1026,17 +1029,93 @@
       renderProducts();
     }
     function clearCompare() { compareIds = []; document.getElementById('compareBar').classList.add('hidden'); renderProducts(); }
+    function getOutfitInsights(p, minPrice) {
+      const text = `${p.title || ''} ${p.fabric || ''} ${p.category || ''}`.toLowerCase();
+      const price = Number(p.price) || 0;
+      const diff = price - minPrice;
+
+      let craft = 'Classic Tailored Finish';
+      if (/jamdani|katan|zari|banarasi|bridal/.test(text)) craft = 'Heritage Weave & Zari Work';
+      else if (/embroider|karchupi|sequin|mirror/.test(text)) craft = 'Detailed Embroidery Work';
+      else if (/handloom|taant|block|batik/.test(text)) craft = 'Artisanal Handloom / Block';
+      else if (/print|floral|digital/.test(text)) craft = 'Signature Festive Print';
+
+      const fab = (p.fabric || 'Cotton').toLowerCase();
+      let fabricNote = 'Balanced everyday comfort & drape';
+      if (fab.includes('muslin')) fabricNote = 'Ultra-fine sheer heritage weave';
+      else if (fab.includes('linen')) fabricNote = 'Airy, moisture-wicking crisp drape';
+      else if (fab.includes('silk') || fab.includes('katan')) fabricNote = 'Rich glossy sheen for grand events';
+      else if (fab.includes('cotton') || fab.includes('taant')) fabricNote = 'Breathable & skin-friendly for BD weather';
+      else if (fab.includes('poplin')) fabricNote = 'Structured, wrinkle-resistant weave';
+
+      const isFestive = /festive|eid|bridal|silk|jamdani|katan|zari|embroider|saree|sari/.test(text);
+      const occasion = isFestive ? 'Eid, Wedding & Festive Events' : 'Office, Campus & Daily Wear';
+      const care = /silk|muslin|jamdani|katan|zari|embroider/.test(text) ? 'Dry Clean / Gentle Hand Wash' : 'Easy Machine / Home Wash';
+
+      const whyPrice = isFestive
+        ? `${craft} + ${p.fabric || 'premium'} textile increases artisan & finishing value.`
+        : `Value-focused ${p.fabric || 'cotton'} weave built for durable everyday wear.`;
+
+      const size = typeof getComputedSize === 'function' ? getComputedSize() : 'M';
+      const body = document.getElementById('fitBody') ? document.getElementById('fitBody').value : 'Regular';
+
+      return {
+        isBestValue: diff === 0,
+        diffText: diff === 0 ? 'Best Value Pick' : `+Tk ${diff.toLocaleString()} vs lowest`,
+        craft,
+        fabricNote,
+        occasion,
+        care,
+        whyPrice,
+        fitMatch: `Size ${size} (${body})`,
+        score: Number(p.score || 9.4).toFixed(1)
+      };
+    }
+
     function openCompareModal() {
       const items = allProducts.filter(p => compareIds.includes(p.id));
-      document.getElementById('compareContent').innerHTML = items.map(p => `
-        <div class="${getBrandThemeClass(p.brand)} rounded-2xl p-4 space-y-2">
-          <img src="${p.img}" class="w-full h-44 object-contain studio-img-blend rounded-xl" />
-          <div class="text-xs font-extrabold uppercase text-purple-800">${p.brand}</div>
-          <div class="text-sm font-extrabold text-slate-900">${p.title}</div>
-          <div class="text-base font-black text-rose-600">Tk ${p.price}</div>
-          <div class="text-xs text-purple-900"><b>Category:</b> ${p.category} • <b>Fabric:</b> ${p.fabric}</div>
-          <a href="${p.url || '#'}" target="_blank" class="block text-center mt-2 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">Visit Store →</a>
-        </div>`).join('');
+      if (!items.length) return;
+      const prices = items.map(p => Number(p.price) || 0);
+      const minPrice = Math.min(...prices);
+      const maxPrice = Math.max(...prices);
+      const cheapest = items.find(p => (Number(p.price) || 0) === minPrice) || items[0];
+      const verdictEl = document.getElementById('compareVerdict');
+      if (items.length > 1 && maxPrice > minPrice) {
+        const cheapInfo = getOutfitInsights(cheapest, minPrice);
+        verdictEl.innerHTML = `💡 <b>Quick Verdict:</b> <b>${cheapest.brand}</b> saves you <b>Tk ${(maxPrice - minPrice).toLocaleString()}</b> with <b>${cheapInfo.craft}</b> (${cheapest.fabric}), while higher-priced picks add different weave/brand positioning.`;
+        verdictEl.classList.remove('hidden');
+      } else {
+        verdictEl.classList.add('hidden');
+      }
+
+      document.getElementById('compareContent').innerHTML = items.map(p => {
+        const info = getOutfitInsights(p, minPrice);
+        return `
+        <div class="${getBrandThemeClass(p.brand)} rounded-2xl p-4 space-y-2.5 flex flex-col justify-between">
+          <div class="space-y-2">
+            <img src="${p.img}" class="w-full h-44 object-contain studio-img-blend rounded-xl" />
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-extrabold uppercase text-purple-800">${p.brand}</span>
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-extrabold ${info.isBestValue ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${info.diffText}</span>
+            </div>
+            <div class="text-sm font-extrabold text-slate-900 leading-snug">${p.title}</div>
+            <div class="flex items-center justify-between">
+              <span class="text-lg font-black text-rose-600">Tk ${Number(p.price).toLocaleString()}</span>
+              <span class="text-xs font-extrabold text-purple-800 bg-white/80 px-2 py-0.5 rounded-full">★ ${info.score}/10</span>
+            </div>
+            <div class="bg-white/85 rounded-xl p-2.5 border border-purple-200/80 space-y-1 text-xs text-slate-800">
+              <div><b>Category:</b> ${p.category} • <b>Fabric:</b> ${p.fabric}</div>
+              <div><b>Craft:</b> ${info.craft}</div>
+              <div><b>Fabric Feel:</b> ${info.fabricNote}</div>
+              <div><b>Occasion:</b> ${info.occasion}</div>
+              <div><b>Care:</b> ${info.care}</div>
+              <div><b>Your Fit:</b> <span class="text-indigo-700 font-bold">${info.fitMatch}</span></div>
+              <div class="mt-1.5 p-2 rounded-lg bg-purple-50 text-[11px] text-purple-950 leading-snug"><b>Why this price?</b> ${info.whyPrice}</div>
+            </div>
+          </div>
+          <a href="${p.url || '#'}" target="_blank" class="block text-center mt-2 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow">Visit ${p.brand} Store →</a>
+        </div>`;
+      }).join('');
       document.getElementById('compareModal').classList.remove('hidden');
     }
     function openDetail(id) {
