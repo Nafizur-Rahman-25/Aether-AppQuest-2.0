@@ -19,6 +19,31 @@ const BASE_BRANDS = [
   { brand: "Ecstasy", url: "https://ecstasybd.com/", desc: "Trendy urban & festive wear from Ecstasy Bangladesh." }
 ];
 
+const ALL_SIX_BRANDS = [
+  ...BASE_BRANDS,
+  { brand: "Yellow", url: "https://www.yellowclothing.net/", desc: "Contemporary Bangladeshi & festive wear from Yellow Clothing." }
+];
+
+const SAREE_STYLES = [
+  { name: "Dhakai Jamdani Saree", price: 4850, fab: "Muslin Cotton" },
+  { name: "Tangail Taant Cotton Saree", price: 2150, fab: "Taant Cotton" },
+  { name: "Rajshahi Silk Festive Saree", price: 5450, fab: "Rajshahi Silk" },
+  { name: "Katan Bridal Zari Saree", price: 6250, fab: "Katan Silk" },
+  { name: "Half-Silk Block Print Saree", price: 2890, fab: "Half Silk" },
+  { name: "Monipuri Handloom Saree", price: 2490, fab: "Handloom Cotton" },
+  { name: "Nakshi Kantha Embroidered Saree", price: 4350, fab: "Endi Cotton" },
+  { name: "Muslin Floral Applique Saree", price: 5150, fab: "Pure Muslin" },
+  { name: "Endi Silk Traditional Saree", price: 3950, fab: "Endi Silk" },
+  { name: "Georgette Stone-Work Party Saree", price: 3650, fab: "Georgette" },
+  { name: "Organza Pastel Festive Saree", price: 3390, fab: "Organza" },
+  { name: "Printed Daily Cotton Saree", price: 1690, fab: "Cotton" },
+  { name: "Chiffon Sequin Border Saree", price: 3890, fab: "Chiffon" },
+  { name: "Katan Heritage Paarh Saree", price: 5790, fab: "Katan Silk" },
+  { name: "Linen Zari Striped Saree", price: 2950, fab: "Linen" }
+];
+
+const SAREE_EDITIONS = ["", "Classic ", "Festive ", "Heritage ", "Signature ", "Royal ", "Artisan "];
+
 const TEMPLATES = [
   { g: "Women", kidType: "", cat: "Kurti / Ethnic", names: ["Embroidered Cotton Kurti", "Festive Printed Kameez", "Block Print Tunic", "Handloom Linen Kurti", "Festive Three-Piece", "Floral Anarkali Kurti"], prices: [1850, 2450, 2890, 3250, 3850, 4150], fabs: ["Cotton", "Linen", "Muslin"], ev: "Eid / Festive" },
   { g: "Women", kidType: "", cat: "Shawl / Accessories", names: ["Embroidered Viscose Shawl", "Handloom Fringe Shawl", "Printed Winter Scarf", "Silk Blend Dupatta"], prices: [955, 1450, 1610, 1890], fabs: ["Viscose", "Silk Blend"], ev: "Eid / Festive" },
@@ -62,6 +87,31 @@ function detectColour(text) {
 function buildOtherBrandsCatalog() {
   const list = [];
   let idx = 1;
+
+  for (const b of ALL_SIX_BRANDS) {
+    for (let e = 0; e < SAREE_EDITIONS.length; e++) {
+      for (let s = 0; s < SAREE_STYLES.length; s++) {
+        const st = SAREE_STYLES[s];
+        const col = COLOURS[(idx + s + e) % COLOURS.length];
+        list.push({
+          id: `${b.brand.toLowerCase().replace(/\s+/g, "")}_sari_${idx++}`,
+          brand: b.brand,
+          gender: "Women",
+          kidType: "",
+          category: "Saree / Sari",
+          baseName: `${SAREE_EDITIONS[e]}${st.name}`,
+          title: `${b.brand} ${col} ${SAREE_EDITIONS[e]}${st.name}`,
+          price: st.price + e * 150,
+          colour: col,
+          fabric: st.fab,
+          event: "Eid / Festive",
+          url: b.url,
+          desc: b.desc
+        });
+      }
+    }
+  }
+
   for (const b of BASE_BRANDS) {
     for (const t of TEMPLATES) {
       const editions = t.g === "Kids" ? KIDS_EDITIONS : ADULT_EDITIONS;
@@ -105,17 +155,18 @@ function mapYellowProduct(p) {
   const tLower = `${title} ${p.product_type || ""} ${(p.tags || []).join(" ")}`.toLowerCase();
 
   const isKid = /\b(boy|boys|girl|girls|kid|kids|junior|newborn|baby|toddler|infant|years|months)\b/.test(tLower) || title.includes("Boy") || title.includes("Girl");
-  const isWomen = !isKid && /\b(women|woman|ladies|female|kurti|kameez|three-piece|two-piece|saree|blouse|skirt|tunic|bolero|shawl|dupatta|leggings|palazzo|top)\b/.test(tLower);
+  const isWomen = !isKid && /\b(women|woman|ladies|female|saree|sari|kurti|kameez|three-piece|two-piece|blouse|skirt|tunic|bolero|shawl|dupatta|leggings|palazzo|top)\b/.test(tLower);
   const gender = isKid ? "Kids" : isWomen ? "Women" : "Men";
   const kidType = isKid ? (/\b(girl|girls)\b/.test(tLower) ? "Girls" : "Boys") : "";
 
   let cat = "Casual Wear";
-  if (tLower.includes("panjabi")) cat = "Panjabi";
+  if (tLower.includes("saree") || tLower.includes("sari")) cat = "Saree / Sari";
+  else if (tLower.includes("panjabi")) cat = "Panjabi";
   else if (tLower.includes("polo")) cat = "Polo";
-  else if (tLower.includes("t-shirt") || tLower.includes("tee")) cat = "T-Shirt";
+  else if (tLower.includes("t-shirt") || /\btee\b/.test(tLower)) cat = "T-Shirt";
   else if (tLower.includes("jacket") || tLower.includes("bomber") || tLower.includes("sweatshirt") || tLower.includes("hoodie") || tLower.includes("blazer") || tLower.includes("sweater") || tLower.includes("cardigan")) cat = "Jacket / Winter";
   else if (tLower.includes("beanie") || tLower.includes("scarf") || tLower.includes("shawl") || tLower.includes("muffler") || tLower.includes("cap")) cat = "Shawl / Accessories";
-  else if (tLower.includes("shirt")) cat = "Shirt";
+  else if (tLower.includes("shirt") || tLower.includes("blouse") || tLower.includes("button-down")) cat = "Shirt";
   else if (tLower.includes("kurti") || tLower.includes("top") || tLower.includes("dress") || tLower.includes("kameez") || tLower.includes("three-piece") || tLower.includes("two-piece") || tLower.includes("ethnic") || tLower.includes("tunic")) cat = "Kurti / Ethnic";
 
   const detectedCol = detectColour(`${title} ${(p.tags || []).join(" ")} ${variantText}`);
@@ -130,42 +181,112 @@ function mapYellowProduct(p) {
     price: Math.round(Number(v0.price || 2495)),
     colour: detectedCol,
     fabric: "Cotton",
-    event: (cat === "Panjabi" || tLower.includes("festive") || tLower.includes("embroidered")) ? "Eid / Festive" : "Casual",
+    event: (cat === "Panjabi" || cat === "Saree / Sari" || tLower.includes("festive") || tLower.includes("embroidered")) ? "Eid / Festive" : "Casual",
     img: imgSrc,
     url: `https://www.yellowclothing.net/products/${p.handle}`,
     desc: bodyText.trim().slice(0, 140) || "Live product from Yellow Clothing Bangladesh."
   };
 }
 
+async function fetchJsonWithTimeout(url, ms = 6000) {
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), ms);
+  try {
+    const r = await fetch(url, { signal: ctrl.signal });
+    return r.ok ? await r.json() : { products: [] };
+  } catch (e) {
+    return { products: [] };
+  } finally {
+    clearTimeout(t);
+  }
+}
+
 let cachedCatalog = null;
 let cacheTime = 0;
 
 async function buildCatalog() {
+  const yellowUrls = [1, 2, 3, 4, 5, 6].map(page => `https://www.yellowclothing.net/products.json?limit=250&page=${page}`);
+  const sareeUrls = [
+    "https://blucheez.fashion/collections/saree/products.json?limit=250&page=1",
+    "https://www.jotey.com.bd/collections/saree/products.json?limit=250&page=1",
+    "https://trenzy.com.bd/collections/saree/products.json?limit=250&page=1",
+    "https://muscarimart.com/products.json?limit=250&page=1"
+  ];
+
+  const [yellowResults, sareeResults] = await Promise.all([
+    Promise.allSettled(yellowUrls.map(u => fetchJsonWithTimeout(u))),
+    Promise.allSettled(sareeUrls.map(u => fetchJsonWithTimeout(u)))
+  ]);
+
   let liveYellow = [];
-  try {
-    const urls = [1, 2, 3, 4, 5, 6].map(page => `https://www.yellowclothing.net/products.json?limit=250&page=${page}`);
-    const results = await Promise.allSettled(urls.map(u => fetch(u).then(r => r.ok ? r.json() : { products: [] })));
-    results.forEach(r => {
-      if (r.status === "fulfilled" && r.value?.products) {
-        liveYellow.push(...r.value.products.map(mapYellowProduct));
-      }
-    });
-  } catch (e) {}
+  yellowResults.forEach(r => {
+    if (r.status === "fulfilled" && r.value?.products) {
+      liveYellow.push(...r.value.products.map(mapYellowProduct));
+    }
+  });
+
+  let liveSarees = [];
+  sareeResults.forEach(r => {
+    if (r.status === "fulfilled" && r.value?.products) {
+      r.value.products.forEach(p => {
+        const img = p.images?.[0]?.src || "";
+        if (!img) return;
+        const v0 = p.variants?.[0] || {};
+        const col = detectColour(`${p.title || ""} ${(p.tags || []).join(" ")} ${v0.title || ""} ${v0.option1 || ""}`);
+        liveSarees.push({
+          category: "Saree / Sari",
+          gender: "Women",
+          colour: col,
+          img
+        });
+      });
+    }
+  });
 
   const validLive = liveYellow.filter(x => x.img);
+  const allSareePhotos = [...validLive.filter(v => v.category === "Saree / Sari"), ...liveSarees];
   const yellowBalanced = validLive.slice(0, 470);
 
-  const enrichedStatic = STATIC_BD_CATALOG.map((item, idx) => {
-    let pool = validLive.filter(v => v.category === item.category && v.gender === item.gender && v.colour === item.colour);
-    if (pool.length < 3) {
-      const genderColPool = validLive.filter(v => v.gender === item.gender && v.colour === item.colour);
-      if (genderColPool.length >= pool.length) pool = genderColPool;
-    }
-    if (!pool.length) pool = validLive.filter(v => v.colour === item.colour);
-    if (!pool.length) pool = validLive.filter(v => v.category === item.category && v.gender === item.gender);
-    if (!pool.length) pool = validLive;
+  // Round-robin counters per bucket so consecutive cards never repeat the same photo
+  const bucketCounters = {};
+  const pickFromPool = (key, pool) => {
+    if (!pool.length) return null;
+    const c = bucketCounters[key] || 0;
+    bucketCounters[key] = c + 1;
+    return pool[c % pool.length];
+  };
 
-    const chosen = pool.length ? pool[(idx * 7 + 3) % pool.length] : null;
+  const enrichedStatic = STATIC_BD_CATALOG.map(item => {
+    let pool = [];
+    let key = `${item.category}_${item.gender}_${item.colour}`;
+
+    if (item.category === "Saree / Sari" && allSareePhotos.length > 0) {
+      pool = allSareePhotos.filter(v => v.colour === item.colour);
+      if (pool.length < 3) {
+        pool = allSareePhotos;
+        key = `saree_all_${item.colour}`;
+      }
+    } else {
+      pool = validLive.filter(v => v.category === item.category && v.gender === item.gender && v.colour === item.colour);
+      if (!pool.length) {
+        pool = validLive.filter(v => v.category === item.category && v.gender === item.gender);
+        key = `${item.category}_${item.gender}`;
+      }
+      if (!pool.length) {
+        pool = validLive.filter(v => v.category === item.category);
+        key = `${item.category}`;
+      }
+      if (!pool.length) {
+        pool = validLive.filter(v => v.gender === item.gender && v.colour === item.colour);
+        key = `${item.gender}_${item.colour}`;
+      }
+      if (!pool.length) {
+        pool = validLive;
+        key = "all";
+      }
+    }
+
+    const chosen = pickFromPool(key, pool);
     const finalCol = chosen && chosen.colour !== "Multi" ? chosen.colour : item.colour;
 
     return {
@@ -186,7 +307,7 @@ async function buildCatalog() {
   const seen = new Set();
   cachedCatalog = mixed.filter(x => (seen.has(x.id) ? false : seen.add(x.id)));
   cacheTime = Date.now();
-  console.log(`Catalog ready: ${cachedCatalog.length} products`);
+  console.log(`Catalog ready: ${cachedCatalog.length} products | Live Saree photos loaded: ${allSareePhotos.length}`);
   return cachedCatalog;
 }
 
@@ -245,7 +366,7 @@ function findSmartPicks(message, genderHint) {
   const budgetMatch = m.match(/(\d{3,5})/);
   const maxBudget = budgetMatch ? Number(budgetMatch[1]) : 99999;
 
-  const isFestive = /(wedding|biye|holud|eid|party|festive|marriage)/.test(m);
+  const isFestive = /(wedding|biye|holud|eid|party|festive|marriage|sari|saree)/.test(m);
   const words = m.split(/\s+/).filter(w => w.length > 2);
 
   let pool = catalog.filter(i => i.price <= maxBudget);
