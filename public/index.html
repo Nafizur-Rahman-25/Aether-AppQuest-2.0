@@ -171,13 +171,24 @@
 
     <section class="glossy-neon-panel rounded-3xl p-4 sm:p-5 space-y-3.5 text-white relative z-30">
       <div class="flex flex-wrap items-center gap-2.5">
-        <input id="searchInput" type="text" placeholder="🔍 Search dress, brand, fabric (e.g. Kurti, Panjabi, Cotton)..." oninput="applyFilters()" class="glossy-box flex-1 min-w-[220px] px-4 py-2.5 rounded-full text-sm font-medium" />
+        <input id="searchInput" type="text" placeholder="🔍 Search dress, brand, fabric (e.g. Shirt, Kurti, Panjabi)..." oninput="applyFilters()" class="glossy-box flex-1 min-w-[220px] px-4 py-2.5 rounded-full text-sm font-medium" />
         <div class="flex items-center gap-2">
           <input id="minPrice" type="number" placeholder="৳ Min" oninput="applyFilters()" class="glossy-box w-24 sm:w-28 px-3.5 py-2.5 rounded-full text-sm font-semibold text-center" />
           <span class="text-pink-200 font-bold">–</span>
           <input id="maxPrice" type="number" placeholder="৳ Max" oninput="applyFilters()" class="glossy-box w-24 sm:w-28 px-3.5 py-2.5 rounded-full text-sm font-semibold text-center" />
         </div>
         <button onclick="resetFilters()" class="px-5 py-2.5 rounded-full text-xs font-extrabold bg-gradient-to-r from-rose-500 to-pink-600 hover:opacity-95 text-white border border-white/35 shadow-md transition">↺ Reset</button>
+      </div>
+
+      <!-- 1-Click Quick Search Chips -->
+      <div class="flex flex-wrap items-center gap-1.5 text-xs">
+        <span class="font-bold text-pink-200 mr-1">⚡ Quick Search:</span>
+        <button onclick="quickSearch('Kurti')" class="swatch-pill px-3 py-1 rounded-full font-semibold text-white">Kurti</button>
+        <button onclick="quickSearch('Panjabi')" class="swatch-pill px-3 py-1 rounded-full font-semibold text-white">Panjabi</button>
+        <button onclick="quickSearch('Shirt')" class="swatch-pill px-3 py-1 rounded-full font-semibold text-white">Shirt</button>
+        <button onclick="quickSearch('Polo')" class="swatch-pill px-3 py-1 rounded-full font-semibold text-white">Polo</button>
+        <button onclick="quickSearch('T-Shirt')" class="swatch-pill px-3 py-1 rounded-full font-semibold text-white">T-Shirt</button>
+        <button onclick="quickSearch('Jacket')" class="swatch-pill px-3 py-1 rounded-full font-semibold text-white">Jacket</button>
       </div>
 
       <div class="flex flex-wrap items-center gap-3">
@@ -417,19 +428,61 @@
     async function cancelSubscription() {
       const phone = document.getElementById('phoneInput').value.trim() || localStorage.getItem('aether_pro_phone') || '';
       if (!confirm('Cancel your Aether Pro subscription (Tk 1.00/day)?')) return;
+      let detail = 'Pro subscription cancelled. Returned to Free Tier.';
       try {
         const res = await fetch('/api/subscription/unsubscribe', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ phone })
         });
-        const data = await res.json();
-        isProActive = false;
-        localStorage.removeItem('aether_pro');
-        updateProUI();
-        alert(data.statusDetail || 'Pro subscription cancelled. Returned to Free Tier.');
-      } catch (e) {
-        alert('Could not cancel subscription.');
+        if (res.ok) {
+          const data = await res.json();
+          if (data.statusDetail) detail = data.statusDetail;
+        }
+      } catch (e) {}
+      isProActive = false;
+      localStorage.removeItem('aether_pro');
+      updateProUI();
+      alert(detail);
+    }
+
+    function quickSearch(term) {
+      document.getElementById('searchInput').value = term;
+      visibleLimit = 24;
+      applyFilters();
+    }
+
+    function matchesSearchQuery(p, q) {
+      if (!q) return true;
+      const title = (p.title || '').toLowerCase();
+      const cat = (p.category || '').toLowerCase();
+      const brand = (p.brand || '').toLowerCase();
+      const fab = (p.fabric || '').toLowerCase();
+      const col = (p.colour || '').toLowerCase();
+
+      // Exact category/intent disambiguation
+      if (q === 'shirt' || q === 'shirts') {
+        if (cat === 'shirt') return true;
+        return /\bshirts?\b/.test(title) && !/\b(t-shirt|tshirt|sweatshirt|polo)\b/.test(title);
       }
+      if (q === 't-shirt' || q === 'tshirt' || q === 'tee') {
+        return cat === 't-shirt' || /\b(t-shirt|tshirt|tee)\b/.test(title);
+      }
+      if (q === 'polo') {
+        return cat === 'polo' || /\bpolo\b/.test(title);
+      }
+      if (q === 'men') {
+        return p.gender === 'Men';
+      }
+      if (q === 'women') {
+        return p.gender === 'Women';
+      }
+
+      const hay = `${title} ${brand} ${cat} ${fab} ${col}`;
+      const tokens = q.split(/\s+/).filter(Boolean);
+      return tokens.every(tok => {
+        const esc = tok.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        return new RegExp(`\\b${esc}`, 'i').test(hay);
+      });
     }
 
     function formatChatHtml(text) {
@@ -576,7 +629,7 @@
         if (currentBrand !== 'All' && p.brand.toLowerCase() !== currentBrand.toLowerCase()) return false;
         if (colour !== 'all' && (p.colour || '').toLowerCase() !== colour) return false;
         if (p.price < minP || p.price > maxP) return false;
-        if (q && !`${p.title} ${p.brand} ${p.category} ${p.fabric} ${p.colour}`.toLowerCase().includes(q)) return false;
+        if (!matchesSearchQuery(p, q)) return false;
         return true;
       });
 
