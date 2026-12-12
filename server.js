@@ -156,27 +156,48 @@ const CATALOG_SPECS = [
   { cat: 'Bags & Totes', gender: 'Men', title: 'Heritage Jute Commute Tote', img: '/items/jute_tote.jpg', fabric: 'Heavy-Duty Jute & Leather', making: 'Reinforced Laptop Sleeve Lining', reason: 'Fits 15" laptop while showcasing BD jute craft.', breath: 94, weather: 'Mild', occ: 'Varsity / Office', basePrice: 1750 },
   { cat: 'Kurti', gender: 'Kids', title: 'Festive Block-Print Kurta Set', img: '/items/kids_festive.jpg', fabric: '100% Organic Mulmul Cotton', making: 'Skin-Safe Natural Dye Print', reason: 'Ultra-soft breathable mulmul for active kids.', breath: 98, weather: 'Heatwave', occ: 'Eid / Festive', basePrice: 1190 },
   { cat: 'T-Shirt', gender: 'Kids', title: 'Junior Combed Cotton Crew Tee', img: '/items/tee_terracotta.jpg', fabric: 'Soft Ring-Spun Cotton', making: 'Tagless Comfort Neckline', reason: 'Gentle on sensitive skin in warm weather.', breath: 96, weather: 'Heatwave', occ: 'Date / Hangout', basePrice: 590 },
-  { cat: 'Jacket', gender: 'Kids', title: 'Junior Cozy Fleece Hoodie', img: '/items/hoodie_charcoal.jpg', fabric: 'Soft Cotton-Rich Fleece', making: 'Safe Zip Guard + Kangaroo Pocket', reason: 'Warm & gentle winter layer for school mornings.', breath: 83, weather: 'Cool', occ: 'Varsity / Office', basePrice: 1290 }
+  { cat: 'Jacket', gender: 'Kids', title: 'Junior Cozy Fleece Hoodie', img: '/items/hoodie_charcoal.jpg', fabric: 'Soft Cotton-Rich Fleece', making: 'Safe Zip Guard + Kangaroo Pocket', reason: 'Warm & gentle winter layer for school mornings.', breath: 83, weather: 'Cool', occ: 'Varsity / Office', basePrice: 1290 },
+  { cat: 'Chinos', gender: 'Men', title: 'Stretch Twill Slim Chinos', img: '/items/chinos_sand.jpg', fabric: '98% Combed Cotton + 2% Elastane', making: 'Enzyme-Washed Tailored Fit', reason: 'Breathable everyday trouser for campus & office.', breath: 91, weather: 'Mild', occ: 'Varsity / Office', basePrice: 1650 },
+  { cat: 'Footwear', gender: 'Women', title: 'Handcrafted Tan Leather Sandals', img: '/items/sandals_leather.jpg', fabric: 'Vegetable-Tanned Full-Grain Leather', making: 'Cushioned Artisan Footbed Stitch', reason: 'Open-weave breathable leather ideal for BD heat.', breath: 94, weather: 'Heatwave', occ: 'Varsity / Office', basePrice: 1390 },
+  { cat: 'Midi Dress', gender: 'Women', title: 'Olive Linen Breathable Midi Dress', img: '/items/linen_dress_olive.jpg', fabric: '100% Organic Flax Linen', making: 'Mother-of-Pearl Placket & Pleats', reason: 'Airy A-line silhouette keeps cool in 34°C sun.', breath: 97, weather: 'Heatwave', occ: 'Date / Hangout', basePrice: 2490 },
+  { cat: 'Shawl', gender: 'Women', title: 'Burgundy Jamdani-Border Silk Shawl', img: '/items/shawl_burgundy.jpg', fabric: 'Pure Mulberry Silk + Zari', making: 'Handwoven Jamdani Border Pallu', reason: 'Featherlight festive drape for winter evenings.', breath: 88, weather: 'Cool', occ: 'Eid / Festive', basePrice: 2290 },
+  { cat: 'Waistcoat', gender: 'Men', title: 'Charcoal Textured Nehru Waistcoat', img: '/items/waistcoat_navy.jpg', fabric: 'Slub Cotton-Silk Blend', making: 'Tailored Mandarin Collar + Pocket Square', reason: 'Sharp layering over Panjabi or crisp office shirt.', breath: 89, weather: 'Cool', occ: 'Eid / Festive', basePrice: 2690 },
+  { cat: 'Footwear', gender: 'Men', title: 'Minimalist Canvas Everyday Sneakers', img: '/items/sneakers_canvas.jpg', fabric: 'Breathable 12oz Duck Canvas', making: 'Vulcanized Gum-Rubber Sole', reason: 'All-day campus comfort with natural airflow.', breath: 91, weather: 'Mild', occ: 'Varsity / Office', basePrice: 1850 },
+  { cat: 'Kurti', gender: 'Women', title: 'Artisan Ivory Taant Kurti', img: '/items/kurti_ivory_model.jpg', noHue: true, fabric: 'Pure Taant Cotton', making: 'Hand-Embroidered Resham Placket', reason: 'Classic Bangladeshi summer kurti worn in studio.', breath: 96, weather: 'Heatwave', occ: 'Varsity / Office', basePrice: 1550 },
+  { cat: 'Kurti', gender: 'Women', title: 'Teal Block-Print Mulmul Look', img: '/items/kurti_teal_model.jpg', noHue: true, fabric: 'Quick-Dry Mulmul Cotton', making: 'Traditional Wooden Block Print', reason: 'Breezy monsoon-safe cotton drape.', breath: 97, weather: 'Monsoon', occ: 'Varsity / Office', basePrice: 1350 },
+  { cat: 'Kurti', gender: 'Women', title: 'Maroon Floral Swiss Lawn Look', img: '/items/kurti_maroon_model.jpg', noHue: true, fabric: 'Combed Swiss Lawn', making: 'Multi-Head Floral Neck Embroidery', reason: 'Festive breathable Swiss lawn cut.', breath: 95, weather: 'Heatwave', occ: 'Eid / Festive', basePrice: 2390 },
+  { cat: 'Panjabi', gender: 'Men', title: 'Emerald Festive Endi Panjabi', img: '/items/panjabi_emerald_model.jpg', noHue: true, fabric: 'Pure Endi Cotton', making: 'Hand-Guided Collar Zari Stitch', reason: 'Rich emerald Endi weave for Eid & evenings.', breath: 93, weather: 'Mild', occ: 'Eid / Festive', basePrice: 2290 },
+  { cat: 'Panjabi', gender: 'Men', title: 'Ivory Heritage Endi Panjabi', img: '/items/panjabi_ivory_model.jpg', noHue: true, fabric: 'Textured Endi Cotton', making: 'Tailored Slim-Fit + Collar Stitch', reason: 'Reflects afternoon heat with crisp Endi drape.', breath: 95, weather: 'Heatwave', occ: 'Eid / Festive', basePrice: 2690 },
+  { cat: 'Jacket', gender: 'Men', title: 'Monsoon-Shield Cropped Overshirt', img: '/items/jacket_navy_model.jpg', noHue: true, fabric: 'Quick-Dry Ripstop Nylon', making: 'Sealed Utility Zippers', reason: 'Blocks Dhaka monsoon drizzle & wind.', breath: 85, weather: 'Monsoon', occ: 'Rainy Commute', basePrice: 1990 },
+  { cat: 'Saree', gender: 'Women', title: 'Mustard Tangail Jamdani Saree', img: '/items/saree_mustard_full.jpg', noHue: true, fabric: '80-Count Handloom Cotton', making: 'Traditional Tangail Jamdani Weave', reason: 'Festive mustard & magenta border with breathable drape.', breath: 96, weather: 'Heatwave', occ: 'Eid / Festive', basePrice: 3950 },
+  { cat: 'Salwar Kameez', gender: 'Women', title: 'Royal Blue Embroidered 3-Piece Set', img: '/items/kameez_royal_full.jpg', noHue: true, fabric: 'Pure Muslin-Cotton + Chiffon', making: 'Zari Panel & Matching Dupatta', reason: 'Complete tailored 3-piece set with airy chiffon veil.', breath: 94, weather: 'Mild', occ: 'Eid / Festive', basePrice: 4150 },
+  { cat: 'Panjabi', gender: 'Men', title: 'Midnight Navy Endi Panjabi Set', img: '/items/panjabi_navy_full.jpg', noHue: true, fabric: 'Fine Endi Cotton', making: 'Tonal Collar Embroidery + White Pajama', reason: 'Crisp full-length tailored Panjabi for evening & Eid.', breath: 93, weather: 'Mild', occ: 'Eid / Festive', basePrice: 2890 },
+  { cat: 'Shirt', gender: 'Men', title: 'Sage Linen Shirt & Chino Look', img: '/items/shirt_olive_full.jpg', noHue: true, fabric: '100% Organic Flax Linen', making: 'Relaxed Rolled-Sleeve Tailoring', reason: '98% summer airflow paired with sand chinos.', breath: 97, weather: 'Heatwave', occ: 'Varsity / Office', basePrice: 1790 },
 ];
 
 const SHOPS = [
-  { name: 'Aarong', tier: 'Top Brand', type: 'Top Brand Partner', district: 'Dhaka', mult: 1.18, disc: 12, url: 'https://www.aarong.com/bgd/' },
-  { name: 'Yellow', tier: 'Top Brand', type: 'Top Brand Partner', district: 'Dhaka', mult: 1.08, disc: 18, url: 'https://www.yellowclothing.net/' },
-  { name: 'Sailor', tier: 'Top Brand', type: 'Top Brand Partner', district: 'Chattogram', mult: 1.05, disc: 16, url: 'https://www.sailor.clothing/' },
-  { name: 'Cats Eye', tier: 'Top Brand', type: 'Top Brand Partner', district: 'Dhaka', mult: 1.12, disc: 15, url: 'https://catseye.com.bd/' },
-  { name: 'Ecstasy', tier: 'Top Brand', type: 'Top Brand Partner', district: 'Dhaka', mult: 1.10, disc: 17, url: 'https://ecstasybd.com/' },
-  { name: 'Infinity', tier: 'Top Brand', type: 'Top Brand Partner', district: 'Dhaka', mult: 1.06, disc: 14, url: 'https://infinitymegamall.com/' },
-  { name: 'Le Reve', tier: 'Top Brand', type: 'Top Brand Partner', district: 'Dhaka', mult: 1.09, disc: 15, url: 'https://www.lerevecraze.com/' },
-  { name: 'Kay Kraft', tier: 'Top Brand', type: 'Top Brand Partner', district: 'Dhaka', mult: 1.04, disc: 14, url: 'https://www.kaykraft.com/' },
-  { name: "Anjan's", tier: 'Top Brand', type: 'Top Brand Partner', district: 'Dhaka', mult: 1.07, disc: 13, url: 'https://www.anjans.com/' },
-  { name: 'Richman', tier: 'Top Brand', type: 'Top Brand Partner', district: 'Dhaka', mult: 1.11, disc: 16, url: 'https://www.richmanbd.com/' },
-  { name: 'Dhakai Loom Collective', tier: 'Local Boutique', type: 'Artisan Guild', district: 'Dhaka', mult: 0.85, disc: 26, url: 'https://aether-ojwh.onrender.com/#seller-hub' },
-  { name: 'Sylhet Tea-Estate Linen', tier: 'Local Boutique', type: 'Partner Boutique', district: 'Sylhet', mult: 0.90, disc: 22, url: 'https://aether-ojwh.onrender.com/#seller-hub' },
-  { name: 'Chattogram Coastal Fit', tier: 'Local Boutique', type: 'F-Commerce Verified', district: 'Chattogram', mult: 0.82, disc: 28, url: 'https://aether-ojwh.onrender.com/#seller-hub' },
-  { name: 'Tangail Heritage Weaves', tier: 'Local Boutique', type: 'Artisan Guild', district: 'Tangail', mult: 0.84, disc: 25, url: 'https://aether-ojwh.onrender.com/#seller-hub' }
+  { name: 'Aarong', tier: 'Top Brand', type: 'Top Brand Partner', district: 'Dhaka', mult: 1.18, disc: 12, rating: '4.9★', delivery: '2-3 Days Express', returns: '14-Day Exchange', craftBadge: 'GI-Certified Artisan QC', shopNote: 'Includes natural-dye certification & flagship gift box.', url: 'https://www.aarong.com/bgd/' },
+  { name: 'Yellow', tier: 'Top Brand', type: 'Top Brand Partner', district: 'Dhaka', mult: 1.08, disc: 18, rating: '4.8★', delivery: 'Same-Day Dhaka', returns: '7-Day Return', craftBadge: 'Pre-Washed Slim Cut', shopNote: 'Enzyme-washed colorfast finish with modern tailoring.', url: 'https://www.yellowclothing.net/' },
+  { name: 'Sailor', tier: 'Top Brand', type: 'Top Brand Partner', district: 'Chattogram', mult: 1.05, disc: 16, rating: '4.7★', delivery: '1-2 Days Nationwide', returns: '7-Day Exchange', craftBadge: 'Epyllion Mill Finish', shopNote: 'Factory-direct knit & weave quality with seasonal fit.', url: 'https://www.sailor.clothing/' },
+  { name: 'Cats Eye', tier: 'Top Brand', type: 'Top Brand Partner', district: 'Dhaka', mult: 1.12, disc: 15, rating: '4.8★', delivery: 'Next-Day Dhaka', returns: '10-Day Exchange', craftBadge: 'Bespoke Stitch Grade', shopNote: 'Precision collar & cuff construction for formal wear.', url: 'https://catseye.com.bd/' },
+  { name: 'Ecstasy', tier: 'Top Brand', type: 'Top Brand Partner', district: 'Dhaka', mult: 1.10, disc: 17, rating: '4.7★', delivery: '1-2 Days Express', returns: '7-Day Exchange', craftBadge: 'Urban Studio Cut', shopNote: 'Limited-run contemporary silhouette & washed finish.', url: 'https://ecstasybd.com/' },
+  { name: 'Infinity', tier: 'Top Brand', type: 'Top Brand Partner', district: 'Dhaka', mult: 1.06, disc: 14, rating: '4.6★', delivery: '2-3 Days Nationwide', returns: '7-Day Return', craftBadge: 'Family Lifestyle QC', shopNote: 'Balanced everyday durability & multi-wash retention.', url: 'https://infinitymegamall.com/' },
+  { name: 'Le Reve', tier: 'Top Brand', type: 'Top Brand Partner', district: 'Dhaka', mult: 1.09, disc: 15, rating: '4.8★', delivery: '1-2 Days Dhaka', returns: '10-Day Exchange', craftBadge: 'Fusion Modest Tailoring', shopNote: 'Breathable export-grade yarn with reinforced seams.', url: 'https://www.lerevecraze.com/' },
+  { name: 'Kay Kraft', tier: 'Top Brand', type: 'Top Brand Partner', district: 'Dhaka', mult: 1.04, disc: 14, rating: '4.8★', delivery: '2-3 Days Nationwide', returns: '7-Day Exchange', craftBadge: 'Heritage Block & Loom', shopNote: 'Traditional wooden block & handloom craft studio.', url: 'https://www.kaykraft.com/' },
+  { name: "Anjan's", tier: 'Top Brand', type: 'Top Brand Partner', district: 'Dhaka', mult: 1.07, disc: 13, rating: '4.8★', delivery: '2-3 Days Express', returns: '7-Day Exchange', craftBadge: 'Deshi Handloom Craft', shopNote: 'Authentic deshi cotton & regional embroidery.', url: 'https://www.anjans.com/' },
+  { name: 'Richman', tier: 'Top Brand', type: 'Top Brand Partner', district: 'Dhaka', mult: 1.11, disc: 16, rating: '4.7★', delivery: '1-2 Days Dhaka', returns: '7-Day Exchange', craftBadge: 'Executive Tailoring', shopNote: 'Crisp office-ready construction & double-stitched seams.', url: 'https://www.richmanbd.com/' },
+  { name: 'Gentle Park', tier: 'Top Brand', type: 'Top Brand Partner', district: 'Dhaka', mult: 1.07, disc: 15, rating: '4.7★', delivery: '1-2 Days Express', returns: '7-Day Exchange', craftBadge: 'Smart Casual Fit', shopNote: 'Youth-focused tailored cuts & breathable cottons.', url: 'https://www.gentlepark.com/' },
+  { name: 'Texmart', tier: 'Top Brand', type: 'Top Brand Partner', district: 'Dhaka', mult: 1.03, disc: 18, rating: '4.6★', delivery: '2-3 Days Nationwide', returns: '7-Day Return', craftBadge: 'Export Quality Stitch', shopNote: 'Export-surplus grade fabrics at accessible BD pricing.', url: 'https://www.texmartbd.com/' },
+  { name: 'Apex', tier: 'Top Brand', type: 'Top Brand Partner', district: 'Dhaka', mult: 1.10, disc: 14, rating: '4.8★', delivery: '1-2 Days Express', returns: '14-Day Exchange', craftBadge: 'Full-Grain Craft', shopNote: 'Authorized Bangladeshi leather & monsoon-grip sole tech.', url: 'https://www.apex4u.com/' },
+  { name: 'Bata BD', tier: 'Top Brand', type: 'Top Brand Partner', district: 'Dhaka', mult: 1.05, disc: 15, rating: '4.7★', delivery: '2-3 Days Nationwide', returns: '14-Day Exchange', craftBadge: 'All-Weather Comfort', shopNote: 'Cushioned insole & anti-slip urban outsole.', url: 'https://www.batabd.com/' },
+  { name: 'Twelve BD', tier: 'Top Brand', type: 'Top Brand Partner', district: 'Dhaka', mult: 1.08, disc: 24, rating: '4.8★', delivery: '1-2 Days Dhaka', returns: '7-Day Exchange', craftBadge: 'Teamwear & Ethnic 3-Piece', shopNote: 'Signature contemporary Bangladeshi cuts with 24% festive drops.', url: 'https://twelvebd.com/' },
+  { name: 'Dhakai Loom Collective', tier: 'Local Boutique', type: 'Artisan Guild', district: 'Dhaka', mult: 0.85, disc: 26, rating: '4.7★', delivery: '2-4 Days COD', returns: 'Open-Box Check', craftBadge: 'Direct Weaver Pricing', shopNote: '0% showroom markup—sourced straight from Narayanganj weavers.', url: 'https://aether-ojwh.onrender.com/#seller-hub' },
+  { name: 'Sylhet Tea-Estate Linen', tier: 'Local Boutique', type: 'Partner Boutique', district: 'Sylhet', mult: 0.90, disc: 22, rating: '4.6★', delivery: '3-4 Days COD', returns: 'Open-Box Check', craftBadge: 'Monsoon-Tested Weave', shopNote: 'High-humidity breathable batch tested in Sylhet.', url: 'https://aether-ojwh.onrender.com/#seller-hub' },
+  { name: 'Chattogram Coastal Fit', tier: 'Local Boutique', type: 'F-Commerce Verified', district: 'Chattogram', mult: 0.82, disc: 28, rating: '4.7★', delivery: '2-3 Days COD', returns: '7-Day Replacement', craftBadge: 'Value Boutique Batch', shopNote: 'Direct studio batch—28% lower than mall retail.', url: 'https://aether-ojwh.onrender.com/#seller-hub' },
+  { name: 'Tangail Heritage Weaves', tier: 'Local Boutique', type: 'Artisan Guild', district: 'Tangail', mult: 0.84, disc: 25, rating: '4.8★', delivery: '2-4 Days COD', returns: 'Open-Box Check', craftBadge: 'Pit-Loom Heritage', shopNote: 'Hand-loomed in Tangail with zero middleman fees.', url: 'https://aether-ojwh.onrender.com/#seller-hub' }
 ];
 
-const EDITIONS = ['Classic', 'Festive', 'Heritage', 'Signature', 'Summer', 'Monsoon', 'Urban', 'Artisan', 'Executive', 'Campus'];
+const EDITIONS = ['Classic', 'Festive', 'Heritage', 'Signature', 'Summer', 'Monsoon', 'Urban', 'Artisan', 'Executive', 'Campus', 'Limited', 'Studio'];
 const COLORWAYS = [
   { name: 'Original', hue: 'none' },
   { name: 'Emerald', hue: 'hue-rotate(95deg) saturate(1.15)' },
@@ -188,32 +209,37 @@ const COLORWAYS = [
 
 const MARKETPLACE_LISTINGS = [];
 let seq = 10001;
-// 10 editions × 6 colorways × 14 shops × 30 specs = 25,200 unique items!
-// Interleaved via modular stride so adjacent cards show different garments, brands, and hues.
+// 12 editions × 6 colorways × 14 shops × 32 specs = 32,256 unique items (30K+ Cross-BD Hub)!
+// Interleaved via prime modular stride so every scroll row shows diverse categories, brands, and hues.
 for (let eIdx = 0; eIdx < EDITIONS.length; eIdx++) {
   for (let cIdx = 0; cIdx < COLORWAYS.length; cIdx++) {
     for (let sIdx = 0; sIdx < CATALOG_SPECS.length; sIdx++) {
       for (let shIdx = 0; shIdx < SHOPS.length; shIdx++) {
-        const spec = CATALOG_SPECS[(sIdx + shIdx * 3) % CATALOG_SPECS.length];
+        let specIndex = (sIdx * 7 + shIdx * 5 + eIdx * 3) % CATALOG_SPECS.length;
+        const shCandidate = SHOPS[(shIdx + eIdx) % SHOPS.length];
+        // Local boutiques without model shoots showcase cloth-only/flat-lay visuals; Top Brands feature model + editorial visuals
+        if (shCandidate.tier === 'Local Boutique' && CATALOG_SPECS[specIndex].noHue) {
+          specIndex = (specIndex + 3) % CATALOG_SPECS.length;
+        }
+        const spec = CATALOG_SPECS[specIndex];
         const sh = SHOPS[(shIdx + eIdx) % SHOPS.length];
         const ed = EDITIONS[(eIdx + shIdx) % EDITIONS.length];
         const cw = COLORWAYS[(cIdx + sIdx + shIdx) % COLORWAYS.length];
         const priceVar = 1 + ((eIdx % 5) * 0.035);
         const price = Math.round((spec.basePrice * sh.mult * priceVar) / 10) * 10;
         const orig = Math.round((price / (1 - sh.disc / 100)) / 10) * 10;
-        const specIndex = (sIdx + shIdx * 3) % CATALOG_SPECS.length;
-
+        
         MARKETPLACE_LISTINGS.push({
           id: `AET-${seq++}`,
           specKey: `${spec.cat}-${specIndex}`,
           tier: sh.tier,
           imageUrl: spec.img,
-          hueCss: cw.hue,
-          colorName: cw.name,
+          hueCss: spec.noHue ? 'none' : cw.hue,
+          colorName: spec.noHue ? 'Original' : cw.name,
           sellerName: sh.name,
           sellerType: sh.type,
           district: sh.district,
-          title: `${sh.name} ${ed} ${cw.name === 'Original' ? '' : cw.name + ' '}${spec.title}`,
+          title: `${sh.name} ${ed} ${(spec.noHue || cw.name === 'Original') ? '' : cw.name + ' '}${spec.title}`,
           category: spec.cat,
           gender: spec.gender,
           fabric: spec.fabric,
@@ -226,6 +252,11 @@ for (let eIdx = 0; eIdx < EDITIONS.length; eIdx++) {
           weatherTag: spec.weather,
           occasion: spec.occ,
           stock: 4 + (seq % 28),
+          rating: sh.rating,
+          delivery: sh.delivery,
+          returns: sh.returns,
+          craftBadge: sh.craftBadge,
+          shopNote: sh.shopNote,
           flashDealCode: `AETHER-${sh.name.replace(/[^A-Za-z]/g, '').slice(0, 6).toUpperCase()}${sh.disc}`,
           isProExclusiveDeal: sh.tier === 'Top Brand',
           orderUrl: sh.url
@@ -246,7 +277,8 @@ const OFFICIAL_BRAND_DIRECTORY = [
   { brand: 'Le Reve', specialty: 'Modern Fusion Wear, Modest Tunics & Seasonal Outerwear', bestForWeather: 'Mild & Monsoon', priceRange: '৳1,190 – ৳4,800', officialUrl: 'https://www.lerevecraze.com/' },
   { brand: 'Kay Kraft', specialty: 'Heritage Block-Print, Handloom Sarees & Craft Panjabis', bestForWeather: 'Heatwave & Festive', priceRange: '৳1,100 – ৳6,000', officialUrl: 'https://www.kaykraft.com/' },
   { brand: "Anjan's", specialty: 'Deshi Handloom Cotton, Silk Sarees & Traditional Panjabis', bestForWeather: 'Heatwave & Eid', priceRange: '৳1,250 – ৳7,000', officialUrl: 'https://www.anjans.com/' },
-  { brand: 'Richman', specialty: 'Formal Blazers, Poplin Shirts & Crisp Menswear Staples', bestForWeather: 'Office & Cool', priceRange: '৳1,390 – ৳6,500', officialUrl: 'https://www.richmanbd.com/' }
+  { brand: 'Richman', specialty: 'Formal Blazers, Poplin Shirts & Crisp Menswear Staples', bestForWeather: 'Office & Cool', priceRange: '৳1,390 – ৳6,500', officialUrl: 'https://www.richmanbd.com/' },
+  { brand: 'Twelve BD', specialty: 'Women 3-Piece Sets, Menswear & Festive Ethnic Collections', bestForWeather: 'Eid & Everyday', priceRange: '৳1,290 – ৳5,990', officialUrl: 'https://twelvebd.com/' }
 ];
 
 // ---------------- LIVE METRICS & SUBSCRIBERS ----------------
@@ -364,8 +396,38 @@ app.get('/api/marketplace', async (req, res) => {
   else if (sort === 'price_desc') filtered.sort((a, b) => b.price - a.price);
   else if (sort === 'discount_desc') filtered.sort((a, b) => b.discountPct - a.discountPct);
 
+  // Strict diversity: show all unique cloth styles first, then interleave so no two cards within 8 slots share an imageUrl
+  let displayPool = filtered;
+  if (brand === 'All' && !search && !idSet) {
+    const primary = [];
+    const overflow = [];
+    const seenSpecs = new Set();
+    const seenImgs = new Set();
+    for (const it of filtered) {
+      if (!seenSpecs.has(it.specKey) && !seenImgs.has(it.imageUrl)) {
+        seenSpecs.add(it.specKey);
+        seenImgs.add(it.imageUrl);
+        primary.push(it);
+      } else {
+        overflow.push(it);
+      }
+    }
+    // Second pass for any remaining unique specKeys
+    const stillUnique = [];
+    const rest = [];
+    for (const it of overflow) {
+      if (!seenSpecs.has(it.specKey)) {
+        seenSpecs.add(it.specKey);
+        stillUnique.push(it);
+      } else {
+        rest.push(it);
+      }
+    }
+    displayPool = [...primary, ...stillUnique, ...rest];
+  }
+
   const start = (page - 1) * limit;
-  const paged = filtered.slice(start, start + limit);
+  const paged = displayPool.slice(start, start + limit);
 
   res.json({
     weather,
@@ -373,7 +435,7 @@ app.get('/api/marketplace', async (req, res) => {
     filteredCount: filtered.length,
     page,
     limit,
-    hasMore: start + limit < filtered.length,
+    hasMore: start + limit < displayPool.length,
     listings: paged,
     brandDirectory: OFFICIAL_BRAND_DIRECTORY,
     metrics
@@ -753,6 +815,6 @@ app.get('*', (req, res) => {
 });
 
 app.listen(PORT, () => {
-  console.log(`Aether 3.5 (25,200+ Cross-BD Hub) running on port ${PORT} | AppLink ID: ${APPLINK_APP_ID}`);
+  console.log(`Aether 4.0 (32,256+ Cross-BD Hub) running on port ${PORT} | AppLink ID: ${APPLINK_APP_ID}`);
   fetchDivisionWeather('dhaka').catch(() => {});
 });

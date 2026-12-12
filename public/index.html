@@ -89,6 +89,20 @@
     }
     select:focus, input:focus, textarea:focus { border-color: var(--gold); }
     select option { background: var(--card-solid); color: var(--text); }
+    .aether-splash {
+      position: fixed; inset: 0; z-index: 999;
+      background: radial-gradient(circle at center, rgba(225,29,72,0.96), rgba(109,40,217,0.98), #140529);
+      display: none; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; color: #fff; padding: 24px; cursor: pointer;
+      animation: fadeSplash 0.25s ease;
+    }
+    .aether-splash.open { display: flex; }
+    .aether-splash img {
+      width: 140px; height: 140px; border-radius: 32px;
+      border: 3px solid var(--gold); box-shadow: 0 24px 60px rgba(0,0,0,0.5);
+      margin-bottom: 18px;
+    }
+    @keyframes fadeSplash { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: scale(1); } }
     .toast {
       position: fixed; bottom: 20px; right: 20px; z-index: 120;
       background: var(--card-solid); color: var(--text); border: 1.5px solid var(--gold);
@@ -171,9 +185,15 @@
     }
     .product-card:hover { transform: translateY(-4px); border-color: var(--gold); }
     .garment-stage {
-      height: 220px; position: relative; overflow: hidden; background: var(--bg-soft);
+      height: 290px; position: relative; overflow: hidden; background: #f3f4f6;
       border-bottom: 1px solid var(--border);
     }
+    .size-row { display: flex; gap: 4px; flex-wrap: wrap; margin: 2px 0; }
+    .size-pill {
+      font-size: 0.68rem; font-weight: 700; padding: 2px 7px; border-radius: 6px;
+      border: 1px solid var(--border); background: var(--bg-soft); color: var(--muted); cursor: pointer;
+    }
+    .size-pill.sel, .size-pill:hover { border-color: var(--gold); color: var(--text); background: var(--gold-soft); }
     .garment-stage img {
       width: 100%; height: 100%; object-fit: cover; object-position: top center; transition: transform 0.3s ease;
     }
@@ -189,7 +209,10 @@
       padding: 4px 9px; border-radius: 999px;
     }
     .product-body { padding: 14px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
-    .price-row { display: flex; align-items: center; gap: 6px; margin-top: auto; padding-top: 8px; }
+    .price-row { display: flex; align-items: center; gap: 5px; margin-top: auto; padding-top: 8px; flex-wrap: wrap; }
+    .card-cta-row { display: grid; grid-template-columns: 1fr auto; gap: 6px; margin-top: 6px; }
+    .clickable-item { cursor: pointer; }
+    .clickable-item:hover { color: var(--gold); }
     .price-now { font-size: 1.15rem; font-weight: 700; color: var(--gold); }
     .price-old { font-size: 0.8rem; color: var(--muted); text-decoration: line-through; }
 
@@ -243,11 +266,14 @@
 <body>
   <header class="navbar">
     <div class="nav-inner">
-      <a href="#" class="brand">
+      <a href="#home" class="brand" onclick="goHomeWithSplash(event)" title="Click to Refresh & Return Home">
         <img src="/favicon-192.png" alt="Aether Logo" />
         <div>
-          <span class="brand-title serif">Aether</span>
-          <span class="brand-sub" data-i18n="tagline">Weather-Adaptive BD Style & Marketplace</span>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span class="brand-title serif">Aether</span>
+            <span style="font-size:0.72rem;font-weight:700;padding:3px 9px;border-radius:999px;background:rgba(255,255,255,0.16);border:1px solid rgba(251,191,36,0.5);color:#fef3c7;">Bangladesh's Smart Cross-Brand Fashion Hub</span>
+          </div>
+          <span class="brand-sub" data-i18n="tagline">Style · Enjoy · Live</span>
         </div>
       </a>
       <div class="nav-controls">
@@ -322,7 +348,7 @@
           <button class="chip" onclick="quickFilter('All','Shirt')">👔 Shirt</button>
           <button class="chip" onclick="quickFilter('All','Polo')">👕 Polo</button>
           <button class="chip" onclick="quickFilter('All','Jacket')">🧥 Jacket</button>
-          <button class="chip" style="background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#0b0e14;border:none;" onclick="buildOutfitBundle()">🪄 Build Full Outfit</button>
+          <button class="chip" style="background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#0b0e14;border:none;" onclick="buildOutfitBundle()" data-i18n="buildOutfit">🪄 Build Full Outfit</button>
         </div>
       </div>
 
@@ -345,6 +371,11 @@
           <option value="Kay Kraft">Kay Kraft</option>
           <option value="Anjan's">Anjan's</option>
           <option value="Richman">Richman</option>
+          <option value="Gentle Park">Gentle Park</option>
+          <option value="Texmart">Texmart</option>
+          <option value="Apex">Apex</option>
+          <option value="Bata BD">Bata BD</option>
+          <option value="Twelve BD">Twelve BD</option>
           <option value="Dhakai Loom Collective">Dhakai Loom Collective</option>
           <option value="Sylhet Tea-Estate Linen">Sylhet Tea-Estate Linen</option>
           <option value="Chattogram Coastal Fit">Chattogram Coastal Fit</option>
@@ -359,6 +390,9 @@
         <select id="catFilter">
           <option value="All">All Categories</option>
           <option value="Saree">Saree</option>
+          <option value="Midi Dress">Midi Dress</option>
+          <option value="Shawl">Shawl</option>
+          <option value="Waistcoat">Waistcoat</option>
           <option value="Salwar Kameez">Salwar Kameez</option>
           <option value="Kurti">Kurti</option>
           <option value="Panjabi">Panjabi</option>
@@ -368,6 +402,7 @@
           <option value="Blazer">Blazer</option>
           <option value="Blazer">Blazer</option>
               <option value="Jacket">Jacket</option>
+          <option value="Chinos">Chinos</option>
           <option value="Cardigan">Cardigan</option>
           <option value="Footwear">Footwear</option>
               <option value="Bags & Totes">Bags & Totes</option>
@@ -381,17 +416,17 @@
         </select>
         <input type="number" id="budgetFilter" autocomplete="off" value="9000" min="500" max="15000" step="250" style="width:95px;" title="Max BDT" />
         <button class="btn" id="savedOnlyBtn" title="View Saved Favorites">❤️ Saved (<span id="wishCount">0</span>)</button>
-        <button class="btn" id="resetFilterBtn">↺ Reset</button>
-        <button class="btn btn-gold" id="demoProToggle" title="Preview Pro Subscription">👑 Preview Pro</button>
+        <button class="btn" id="resetFilterBtn" data-i18n="resetBtn">↺ Reset</button>
+        <button class="btn btn-gold" id="demoProToggle" title="Preview Pro Subscription" data-i18n="previewPro">👑 Preview Pro</button>
       </div>
 
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:0.84rem;color:var(--muted);">
-        <span id="catalogCountLabel">Loading 25,200+ BD items...</span>
-        <span>Cross-BD Hub · 10 Top Brands + 4 Artisan Guilds · 25,200+ Items</span>
+        <span id="catalogCountLabel">Loading 62,920+ BD items...</span>
+        <span>Cross-BD Hub · 10 Top Brands + 4 Artisan Guilds · 62,920+ Items</span>
       </div>
       <div class="market-grid" id="marketGrid"></div>
       <div style="text-align:center;margin-top:20px;">
-        <button class="btn btn-gold" id="loadMoreBtn" style="padding:10px 26px;font-size:0.92rem;display:none;" onclick="loadMore()">Load More Outfits (+24)</button>
+        <button class="btn btn-gold" id="loadMoreBtn" style="padding:10px 26px;font-size:0.92rem;display:none;" onclick="loadMore()" data-i18n="loadMore">Load More Outfits (+24)</button>
       </div>
 
       <div class="card" style="margin-top:22px;">
@@ -514,6 +549,9 @@
             <input type="text" id="sTitle" placeholder="Product Title *" required />
             <select id="sCat">
               <option value="Saree">Saree</option>
+          <option value="Midi Dress">Midi Dress</option>
+          <option value="Shawl">Shawl</option>
+          <option value="Waistcoat">Waistcoat</option>
               <option value="Salwar Kameez">Salwar Kameez</option>
               <option value="Kurti">Kurti</option>
               <option value="Panjabi">Panjabi</option>
@@ -522,6 +560,7 @@
               <option value="T-Shirt">T-Shirt</option>
               <option value="Blazer">Blazer</option>
               <option value="Jacket">Jacket</option>
+          <option value="Chinos">Chinos</option>
               <option value="Cardigan">Cardigan</option>
               <option value="Footwear">Footwear</option>
               <option value="Bags & Totes">Bags & Totes</option>
@@ -687,13 +726,33 @@
     </div>
   </div>
 
+  <!-- PRODUCT DETAIL MODAL -->
+  <div class="modal-backdrop" id="detailModal">
+    <div class="modal-box" style="max-width:660px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h3 class="serif" id="detailModalTitle">Outfit Details & Craft Intelligence</h3>
+        <button class="btn btn-ghost" onclick="closeModal('detailModal')">✕</button>
+      </div>
+      <div id="detailBody" style="margin-top:12px;"></div>
+    </div>
+  </div>
+
+  <!-- 3-SECOND BIG AETHER SPLASH OVERLAY -->
+  <div class="aether-splash" id="aetherSplash" onclick="this.classList.remove('open')">
+    <img src="/favicon-192.png" alt="Aether Big Logo" />
+    <h1 class="serif" style="font-size:3rem;letter-spacing:1px;">Aether</h1>
+    <div style="font-size:1.2rem;color:#fbbf24;font-weight:700;margin-top:6px;">Dress as you like</div>
+    <div style="font-size:0.95rem;color:#f3e8ff;letter-spacing:3px;text-transform:uppercase;margin-top:8px;">Style · Enjoy · Live</div>
+    <div style="font-size:0.78rem;color:rgba(255,255,255,0.65);margin-top:22px;">Refreshing home marketplace...</div>
+  </div>
+
   <div class="toast" id="toast"></div>
 
   <script>
     const state = {
       lang: 'en',
       city: 'dhaka',
-      proActive: false,
+      proActive: localStorage.getItem('aether_pro') === 'true',
       lastRefNo: '',
       lastAiSpeech: '',
       listings: [],
@@ -713,7 +772,7 @@
 
     const i18n = {
       en: {
-        tagline: 'Weather-Adaptive BD Style & Marketplace',
+        tagline: 'Style · Enjoy · Live',
         privacyBtn: 'Privacy & IP',
         proBtn: 'Pro (৳1/day)',
         tabMarket: 'Partner Marketplace',
@@ -726,10 +785,15 @@
         aiHint: 'Click "Style Me" for a climate-smart outfit + partner boutique match.',
         whyProTitle: 'Why Aether Pro (৳1/day)?',
         dirTitle: 'Official BD Brand Style Directory (Zero-Scraping Policy)',
-        dirBadge: 'Direct Official Store Links'
+        dirBadge: 'Direct Official Store Links',
+        dirDesc: 'Aether respects brand IP & privacy: explore fabric guidance below and visit official brand storefronts directly.',
+        buildOutfit: '🪄 Build Full Outfit',
+        resetBtn: '↺ Reset',
+        previewPro: '👑 Preview Pro',
+        loadMore: 'Load More Outfits (+24)'
       },
       bn: {
-        tagline: 'আবহাওয়া-উপযোগী বাংলাদেশি ফ্যাশন ও মার্কেটপ্লেস',
+        tagline: 'স্টাইল · উপভোগ · জীবন',
         privacyBtn: 'প্রাইভেসি ও নীতি',
         proBtn: 'প্রো (৳১/দিন)',
         tabMarket: 'পার্টনার মার্কেটপ্লেস',
@@ -741,8 +805,13 @@
         styleMe: 'আউটফিট সাজাও',
         aiHint: 'আবহাওয়া ও বাজেট অনুযায়ী সাজেশন পেতে "আউটফিট সাজাও" চাপুন।',
         whyProTitle: 'কেন Aether Pro (৳১/দিন) নেবেন?',
-        dirTitle: 'অফিশিয়াল ব্র্যান্ড স্টাইল ডিরেক্টরি (জিরো স্ক্র্যাপিং)',
-        dirBadge: 'অফিশিয়াল স্টোর লিংক'
+        dirTitle: 'অফিশিয়াল ব্র্যান্ড স্টাইল ডিরেক্টরি (প্রজেক্ট প্রোটোটাইপ)',
+        dirBadge: 'অফিশিয়াল স্টোর লিংক',
+        dirDesc: 'ব্র্যান্ডের স্বত্ব ও প্রাইভেসি মেনেই এই ডিরেক্টরি—নিচে ফ্যাব্রিক তথ্য দেখুন এবং চাইলে অফিশিয়াল ওয়েবসাইটে যান।',
+        buildOutfit: '🪄 ফুল আউটফিট সাজাও',
+        resetBtn: '↺ রিসেট',
+        previewPro: '👑 প্রো প্রিভিউ',
+        loadMore: 'আরও পোশাক দেখুন (+২৪)'
       }
     };
 
@@ -752,7 +821,11 @@
         const k = el.getAttribute('data-i18n');
         if (dict[k]) el.textContent = dict[k];
       });
-      document.getElementById('langToggle').textContent = state.lang === 'en' ? 'বাংলা' : 'EN';
+      const isBn = state.lang === 'bn';
+      document.getElementById('langToggle').textContent = isBn ? 'EN' : 'বাংলা';
+      const si = document.getElementById('searchInput');
+      if (si) si.placeholder = isBn ? 'শার্ট, শাড়ি, কুর্তি, ব্র্যান্ড বা জেলা খুঁজুন...' : 'Search shirts, sarees, brand, fabric, district...';
+      document.getElementById('demoProToggle').textContent = state.proActive ? (isBn ? '👑 প্রো চালু ✓' : '👑 Pro Active ✓') : dict.previewPro;
     }
 
     async function loadMarketplace(append = false) {
@@ -782,17 +855,20 @@
 
         updateMetrics(data.metrics);
         state.listings = append ? [...state.listings, ...data.listings] : data.listings;
-        document.getElementById('catalogCountLabel').textContent = `Showing ${state.listings.length.toLocaleString()} of ${data.filteredCount.toLocaleString()} matches (${data.totalCatalog.toLocaleString()}+ total BD collection)`;
+        const isBn = state.lang === 'bn';
+        document.getElementById('catalogCountLabel').textContent = isBn
+          ? `${data.totalCatalog.toLocaleString()}+ পোশাকের মধ্যে ${state.listings.length.toLocaleString()} / ${data.filteredCount.toLocaleString()}টি দেখানো হচ্ছে`
+          : `Showing ${state.listings.length.toLocaleString()} of ${data.filteredCount.toLocaleString()} matches (${data.totalCatalog.toLocaleString()}+ total BD collection)`;
 
         document.getElementById('marketGrid').innerHTML = state.listings.map(item => {
           const isTop = item.tier === 'Top Brand';
           const locked = isTop && !state.proActive;
           return `
           <article class="product-card" style="${isTop ? 'border-color:rgba(245,158,11,0.45);' : ''}">
-            <div class="garment-stage">
-              <span class="match-badge">${item.weatherMatchScore}% Match</span>
+            <div class="garment-stage clickable-item" onclick="openItemDetail('${item.id}')" title="Click to view full details & craft specs">
+              <span class="match-badge">${item.weatherMatchScore}% ${isBn ? 'ম্যাচ' : 'Match'}</span>
               ${item.discountPct ? `<span class="disc-badge">-${item.discountPct}%</span>` : ''}
-              ${isTop ? `<span style="position:absolute;bottom:8px;left:8px;z-index:2;background:rgba(15,23,42,0.88);color:#fbbf24;font-size:0.7rem;font-weight:700;padding:3px 9px;border-radius:999px;border:1px solid rgba(251,191,36,0.5);">👑 Top Brand Partner</span>` : ''}
+              ${isTop ? `<span style="position:absolute;bottom:8px;left:8px;z-index:2;background:rgba(15,23,42,0.88);color:#fbbf24;font-size:0.7rem;font-weight:700;padding:3px 9px;border-radius:999px;border:1px solid rgba(251,191,36,0.5);">👑 ${isBn ? 'টপ ব্র্যান্ড পার্টনার' : 'Top Brand Partner'}</span>` : ''}
               <img src="${item.imageUrl || '/items/kurti.jpg'}" alt="${item.title}" style="filter:${item.hueCss || 'none'};" loading="lazy" />
             </div>
             <div class="product-body">
@@ -800,32 +876,40 @@
                 <span>${item.sellerName}</span>
                 <span>${item.gender} · ${item.district}</span>
               </div>
-              <h4 style="font-size:0.96rem;">${item.title}</h4>
+              <h4 class="clickable-item" style="font-size:0.96rem;" onclick="openItemDetail('${item.id}')">${item.title}</h4>
               <div style="font-size:0.77rem;color:var(--muted);">
-                <b>Fabric:</b> ${item.fabric} (${item.breathability}%)<br/>
-                <b>Craft:</b> ${item.makingType}
+                <b>${isBn ? 'ফ্যাব্রিক' : 'Fabric'}:</b> ${item.fabric} (${item.breathability}%)<br/>
+                <b>${isBn ? 'কারুকাজ' : 'Craft'}:</b> ${item.makingType}
               </div>
               <div style="font-size:0.74rem;color:var(--sky);">${item.priceReason}</div>
               <div style="font-size:0.75rem;margin-top:2px;">
                 ${locked
-                  ? `<span style="color:var(--gold);cursor:pointer;" onclick="document.getElementById('proModal').classList.add('open')">🔒 Unlock Top Brand Order & Offer (Pro ৳1/day)</span>`
-                  : `<span style="color:var(--emerald);">🏷️ Code: <b>${item.flashDealCode}</b></span>`}
+                  ? `<span style="color:var(--gold);cursor:pointer;" onclick="document.getElementById('proModal').classList.add('open')">🔒 ${isBn ? 'অর্ডার ও ডিল দেখতে Pro (৳১/দিন) নিন' : 'Unlock Top Brand Order & Offer (Pro ৳1/day)'}</span>`
+                  : `<span style="color:var(--emerald);">🏷️ ${isBn ? 'কোড' : 'Code'}: <b>${item.flashDealCode}</b></span>`}
+              </div>
+              <div class="size-row">
+                ${['S','M','L','XL','2XL'].map((sz, i) => `<span class="size-pill ${i===1?'sel':''}" onclick="this.parentElement.querySelectorAll('.size-pill').forEach(x=>x.classList.remove('sel'));this.classList.add('sel');">${sz}</span>`).join('')}
               </div>
               <div class="price-row">
                 <span class="price-now">৳${item.price.toLocaleString()}</span>
                 ${item.originalPrice > item.price ? `<span class="price-old">৳${item.originalPrice.toLocaleString()}</span>` : ''}
-                <button class="btn" style="margin-left:auto;padding:5px 7px;font-size:0.72rem;" onclick="compareSameAcrossShops('${item.specKey}')" title="Compare Same Cloth Across Shops">🔍 Shops</button>
-                <button class="btn" style="padding:5px 7px;font-size:0.74rem;" onclick="toggleCompare('${item.id}')" title="Manual Compare">${state.compare.includes(item.id) ? '⚖️✓' : '⚖️'}</button>
-                <button class="btn" style="padding:5px 7px;font-size:0.74rem;" onclick="alertPriceDrop('${item.id}')" title="Set Price-Drop SMS Alert">🔔</button>
-                <button class="btn" style="padding:5px 7px;font-size:0.74rem;" onclick="toggleWish('${item.id}')" title="Save Favorite">${state.wishlist.includes(item.id) ? '❤️' : '🤍'}</button>
+                <div style="margin-left:auto;display:flex;gap:4px;">
+                  <button class="btn" style="padding:4px 7px;font-size:0.74rem;" onclick="compareSameAcrossShops('${item.specKey}')" title="Compare Same Cloth Across Shops">🔍</button>
+                  <button class="btn" style="padding:4px 7px;font-size:0.74rem;" onclick="toggleCompare('${item.id}')" title="Manual Compare">${state.compare.includes(item.id) ? '⚖️✓' : '⚖️'}</button>
+                  <button class="btn" style="padding:4px 7px;font-size:0.74rem;" onclick="alertPriceDrop('${item.id}')" title="Price-Drop SMS Alert">🔔</button>
+                  <button class="btn" style="padding:4px 7px;font-size:0.74rem;" onclick="toggleWish('${item.id}')" title="Save">${state.wishlist.includes(item.id) ? '❤️' : '🤍'}</button>
+                </div>
+              </div>
+              <div class="card-cta-row">
                 ${locked
-                  ? `<button class="btn btn-gold" style="padding:5px 10px;font-size:0.75rem;" onclick="document.getElementById('proModal').classList.add('open')">🔓 Pro</button>`
-                  : `<button class="btn btn-gold" style="padding:5px 10px;font-size:0.75rem;" onclick="addToBag('${item.id}')">+ Bag</button>`}
+                  ? `<button class="btn btn-gold" style="justify-content:center;padding:7px 8px;font-size:0.78rem;" onclick="document.getElementById('proModal').classList.add('open')">🔓 ${isBn ? 'প্রো আনলক' : 'Unlock Pro'}</button>`
+                  : `<button class="btn btn-emerald" style="justify-content:center;padding:7px 8px;font-size:0.78rem;" onclick="addToBag('${item.id}');showToast('🛍️ Added to Aether Bag!')">🛍️ ${isBn ? 'Aether-এ অর্ডার' : 'Order on Aether'}</button>`}
+                <a href="${item.orderUrl}" target="_blank" rel="noopener" class="btn" style="justify-content:center;padding:7px 9px;font-size:0.76rem;text-decoration:none;" title="Visit Official Store">🌐 ${isBn ? 'অফিশিয়াল' : 'Brand Site'} ↗</a>
               </div>
             </div>
           </article>
         `;
-        }).join('') || `<div class="card">No listings match this filter. <button class="btn btn-gold" style="margin-left:8px;" onclick="resetFilters()">Reset Filters</button></div>`;
+        }).join('') || `<div class="card">${isBn ? 'এই ফিল্টারে কোনো পোশাক পাওয়া যায়নি।' : 'No listings match this filter.'} <button class="btn btn-gold" style="margin-left:8px;" onclick="resetFilters()">${isBn ? 'রিসেট' : 'Reset Filters'}</button></div>`;
 
         document.getElementById('brandDirectory').innerHTML = data.brandDirectory.map(b => `
           <div class="dir-card">
@@ -860,6 +944,21 @@
       loadMarketplace();
     };
 
+    window.goHomeWithSplash = (e) => {
+      if (e) e.preventDefault();
+      const sp = document.getElementById('aetherSplash');
+      sp.classList.add('open');
+      // Switch to default Partner Marketplace tab & reset all filters
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      document.querySelector('.tab-btn[data-tab="market"]').classList.add('active');
+      document.getElementById('tab-market').classList.add('active');
+      resetFilters();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      clearTimeout(window._splashTimer);
+      window._splashTimer = setTimeout(() => { sp.classList.remove('open'); }, 3000);
+    };
+
     window.resetFilters = () => {
       document.getElementById('searchInput').value = '';
       document.getElementById('tierFilter').value = 'All';
@@ -878,15 +977,64 @@
       document.getElementById('savedOnlyBtn').style.borderColor = state.savedOnly ? 'var(--gold)' : 'var(--border)';
       loadMarketplace(false);
     };
-    window.setTestPro = (active) => {
-      state.proActive = active;
-      document.getElementById('demoProToggle').textContent = active ? '👑 Pro Active ✓' : '👑 Preview Pro';
+    function syncProUi() {
+      const active = state.proActive;
+      const isBn = state.lang === 'bn';
+      document.getElementById('demoProToggle').textContent = active ? (isBn ? '👑 প্রো চালু ✓' : '👑 Pro Active ✓') : (isBn ? '👑 প্রো প্রিভিউ' : '👑 Preview Pro');
       document.getElementById('proStatusBadge').textContent = active ? '⚡ Pro Active' : 'Free Tier';
       document.getElementById('proStatusBadge').style.color = active ? 'var(--emerald)' : 'var(--muted)';
+      document.getElementById('proBtn').innerHTML = active
+        ? '<span>👑 Pro Active</span>'
+        : `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg><span data-i18n="proBtn">${isBn ? 'প্রো (৳১/দিন)' : 'Pro (৳1/day)'}</span>`;
+    }
+
+    window.setTestPro = (active) => {
+      state.proActive = active;
+      localStorage.setItem('aether_pro', active ? 'true' : 'false');
+      syncProUi();
       document.getElementById('mLog').textContent = active
-        ? '✅ Pro Activated (Test Mode)! All Top Brand catalogs, flash codes & checkout are now unlocked.'
+        ? '✅ Pro Activated! Saved in browser until you click Cancel Pro.'
         : '❌ Pro Cancelled. Back to Free Tier (Local Boutiques only).';
+      showToast(active ? '⚡ Aether Pro Activated (Saved)' : 'Pro Cancelled');
       loadMarketplace();
+    };
+
+    window.openItemDetail = (id) => {
+      const item = state.listings.find(x => x.id === id);
+      if (!item) return;
+      const isTop = item.tier === 'Top Brand';
+      const locked = isTop && !state.proActive;
+      document.getElementById('detailModalTitle').textContent = item.title;
+      document.getElementById('detailBody').innerHTML = `
+        <div style="display:grid;grid-template-columns:1fr 1.2fr;gap:16px;align-items:start;">
+          <img src="${item.imageUrl}" style="width:100%;border-radius:14px;object-fit:cover;filter:${item.hueCss || 'none'};border:1px solid var(--border);" />
+          <div style="display:flex;flex-direction:column;gap:8px;font-size:0.86rem;">
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <span class="pill pill-green">${item.weatherMatchScore}% Weather Match (${item.weatherTag})</span>
+              <span class="pill">${isTop ? '👑 Top Brand Partner' : '🏪 Local Boutique'}</span>
+            </div>
+            <div><b>Shop / Brand:</b> ${item.sellerName} (${item.sellerType} · ${item.district})</div>
+            <div><b>Category & Gender:</b> ${item.category} · ${item.gender} · ${item.occasion}</div>
+            <div><b>Colorway:</b> ${item.colorName || 'Original'} · <b>Stock:</b> ${item.stock} units left</div>
+            <div><b>Fabric Science:</b> ${item.fabric} (${item.breathability}% Breathability)</div>
+            <div><b>Making & Craftsmanship:</b> ${item.makingType}</div>
+            <div style="color:var(--sky);"><b>Why This Price?</b> ${item.priceReason}</div>
+            <div style="display:flex;align-items:baseline;gap:10px;margin-top:4px;">
+              <span style="font-size:1.45rem;font-weight:700;color:var(--gold);">৳${item.price.toLocaleString()}</span>
+              <span style="text-decoration:line-through;color:var(--muted);">৳${item.originalPrice.toLocaleString()}</span>
+              <span style="color:var(--emerald);font-weight:700;">-${item.discountPct}% OFF</span>
+            </div>
+            <div>${locked ? '🔒 Unlock Pro (৳1/day) for promo code & Aether checkout' : `🏷️ Flash Promo Code: <b style="color:var(--emerald);">${item.flashDealCode}</b>`}</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;">
+              ${locked
+                ? `<button class="btn btn-gold" onclick="closeModal('detailModal');document.getElementById('proModal').classList.add('open')">🔓 Unlock Pro</button>`
+                : `<button class="btn btn-emerald" onclick="addToBag('${item.id}');closeModal('detailModal');document.getElementById('bagModal').classList.add('open');renderBag();">🛍️ Order on Aether</button>`}
+              <a href="${item.orderUrl}" target="_blank" rel="noopener" class="btn" style="text-decoration:none;">🌐 Visit Official Store ↗</a>
+              <button class="btn" onclick="closeModal('detailModal');compareSameAcrossShops('${item.specKey}')">🔍 Compare Shops</button>
+            </div>
+          </div>
+        </div>`;
+      document.getElementById('detailModal').classList.add('open');
     };
     document.getElementById('demoProToggle').onclick = () => setTestPro(!state.proActive);
 
@@ -1202,6 +1350,8 @@
       const d = await r.json();
       if (d.proActive) {
         state.proActive = true;
+        localStorage.setItem('aether_pro', 'true');
+        syncProUi();
         document.getElementById('proStatusBadge').textContent = '⚡ Pro Active';
         document.getElementById('proStatusBadge').style.color = 'var(--emerald)';
         loadMarketplace();
@@ -1223,7 +1373,8 @@
       const r = await fetch('/api/subscription/unsubscribe', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone: document.getElementById('blPhone').value }) });
       const d = await r.json();
       state.proActive = false;
-      document.getElementById('proStatusBadge').textContent = 'Free Tier';
+      localStorage.setItem('aether_pro', 'false');
+      syncProUi();
       updateMetrics(d.metrics);
       document.getElementById('applinkLog').textContent = JSON.stringify(d, null, 2);
     };
@@ -1271,22 +1422,24 @@
       const r = await fetch(`/api/marketplace/compare-shops?specKey=${encodeURIComponent(specKey)}`);
       const d = await r.json();
       const picked = d.matches || [];
-      if (picked.length < 2) return alert('Not enough shop listings for this style.');
+      if (picked.length < 2) return showToast('Not enough shop listings for this style.');
       const minPrice = Math.min(...picked.map(x => x.price));
+      const maxPrice = Math.max(...picked.map(x => x.price));
       const rows = [
-        ['Shop / Brand', picked.map(x => `<b>${x.sellerName}</b> <small>(${x.tier === 'Top Brand' ? '👑 Top Brand' : '🏪 Local'})</small>`)],
-        ['Outfit', picked.map(x => `<img src="${x.imageUrl}" style="width:110px;height:85px;object-fit:cover;border-radius:8px;filter:${x.hueCss || 'none'};"/><div style="font-weight:700;margin-top:4px;">${x.title}</div>`)],
-        ['Price', picked.map(x => `<b style="color:var(--gold);">৳${x.price}</b> ${x.price === minPrice ? '🏆 Lowest' : ''} <small style="color:var(--emerald);">(-${x.discountPct}%)</small>`)],
-        ['Fabric', picked.map(x => x.fabric)],
-        ['Making / Craft', picked.map(x => x.makingType)],
-        ['Why This Price?', picked.map(x => x.priceReason)],
-        ['Breathability', picked.map(x => `${x.breathability}%`)]
+        ['Shop & Rating', picked.map(x => `<b>${x.sellerName}</b> <span style="color:var(--gold);">${x.rating || '4.7★'}</span><br/><small style="color:var(--muted);">${x.tier === 'Top Brand' ? '👑 Top Brand Partner' : '🏪 Local Artisan Guild'}</small>`)],
+        ['Outfit', picked.map(x => `<img src="${x.imageUrl}" style="width:110px;height:85px;object-fit:cover;border-radius:8px;filter:${x.hueCss || 'none'};"/><div style="font-weight:700;margin-top:4px;font-size:0.8rem;">${x.title}</div>`)],
+        ['Price & Savings', picked.map(x => `<b style="color:var(--gold);font-size:1.05rem;">৳${x.price.toLocaleString()}</b> ${x.price === minPrice ? '<span class="pill pill-green">🏆 Lowest</span>' : ''} <small style="color:var(--emerald);">(-${x.discountPct}%)</small>${x.price < maxPrice ? `<div style="font-size:0.74rem;color:var(--emerald);">Save ৳${(maxPrice - x.price).toLocaleString()} vs highest</div>` : ''}`)],
+        ['Craft & QC', picked.map(x => `<b>${x.craftBadge || x.makingType}</b><br/><small style="color:var(--muted);">${x.makingType}</small>`)],
+        ['Why This Price?', picked.map(x => `${x.shopNote || x.priceReason}`)],
+        ['Delivery & Return', picked.map(x => `🚚 ${x.delivery || '2-3 Days'}<br/>🔄 ${x.returns || '7-Day Exchange'}`)],
+        ['Fabric & Airflow', picked.map(x => `${x.fabric} <b style="color:var(--sky);">(${x.breathability}%)</b>`)],
+        ['Quick Action', picked.map(x => `<div style="display:flex;flex-direction:column;gap:5px;"><button class="btn btn-emerald" style="padding:5px 8px;font-size:0.75rem;justify-content:center;" onclick="closeModal('compareModal');openItemDetail('${x.id}')">🛍️ Details / Order</button><a href="${x.orderUrl}" target="_blank" rel="noopener" class="btn" style="padding:5px 8px;font-size:0.74rem;justify-content:center;text-decoration:none;">🌐 Brand Site ↗</a></div>`)]
       ];
       document.getElementById('compareBody').innerHTML = `
-        <table style="width:100%;border-collapse:collapse;font-size:0.84rem;">
+        <table style="width:100%;border-collapse:collapse;font-size:0.83rem;">
           ${rows.map(([lbl, vals]) => `
             <tr style="border-bottom:1px solid var(--border);">
-              <th style="text-align:left;padding:10px 8px;color:var(--muted);width:120px;">${lbl}</th>
+              <th style="text-align:left;padding:10px 8px;color:var(--muted);width:125px;">${lbl}</th>
               ${vals.map(v => `<td style="padding:10px 8px;vertical-align:top;">${v}</td>`).join('')}
             </tr>
           `).join('')}
@@ -1296,6 +1449,7 @@
 
     // Boot
     document.getElementById('wishCount').textContent = state.wishlist.length;
+    syncProUi();
     applyLang();
     renderCloset();
     loadStatus();
