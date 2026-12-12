@@ -9,6 +9,10 @@ const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 
 app.use(cors());
 app.use(express.json());
+// Health check for cron-job.org keep-awake
+app.get('/health', (req, res) => {
+  res.status(200).send('OK');
+});
 app.use(express.static("public"));
 
 const BASE_BRANDS = [
