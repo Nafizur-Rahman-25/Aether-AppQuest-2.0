@@ -1,1264 +1,1305 @@
 <!DOCTYPE html>
-<html lang="en">
-
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Aether — Smart BD Fashion Hub</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <title>Aether — Weather-Adaptive BD Style & Marketplace</title>
+  <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+  <link rel="apple-touch-icon" sizes="192x192" href="/favicon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
-    html {
-      scroll-behavior: smooth;
+    :root {
+      --bg: #1a0933;
+      --bg-soft: #2b1052;
+      --card: rgba(42, 16, 82, 0.88);
+      --card-solid: #26104a;
+      --border: rgba(244, 114, 182, 0.34);
+      --text: #ffffff;
+      --muted: #e2d9f3;
+      --gold: #fbbf24;
+      --gold-soft: rgba(251, 191, 36, 0.18);
+      --emerald: #34d399;
+      --emerald-soft: rgba(52, 211, 153, 0.18);
+      --sky: #38bdf8;
+      --pink: #f472b6;
+      --rose: #fb7185;
+      --shadow: 0 18px 45px rgba(15, 5, 32, 0.55);
     }
 
+    html[data-theme="light"] body { background-image: none; background-color: #faf7f2; }
+    html[data-theme="light"] .navbar { background: rgba(255,255,255,0.94); }
+    html[data-theme="light"] {
+      --bg: #faf7f2;
+      --bg-soft: #f1ece3;
+      --card: rgba(255, 255, 255, 0.92);
+      --card-solid: #ffffff;
+      --border: rgba(15, 23, 42, 0.1);
+      --text: #0f172a;
+      --muted: #475569;
+      --gold: #d97706;
+      --gold-soft: rgba(217, 119, 6, 0.12);
+      --emerald: #059669;
+      --emerald-soft: rgba(5, 150, 105, 0.12);
+      --shadow: 0 14px 36px rgba(15, 23, 42, 0.08);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      margin: 0;
-      font-family: 'Inter', system-ui, -apple-system, sans-serif;
-      background-color: #1e0b36;
-      overflow-x: hidden;
-    }
-
-    .bg-fixed-layer {
-      position: fixed;
-      inset: 0;
-      z-index: -1;
-      background-image: linear-gradient(135deg, rgba(30, 11, 54, 0.55), rgba(88, 28, 135, 0.45)), url('/image.jpg');
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+      background-image:
+        linear-gradient(135deg, rgba(26, 9, 51, 0.84), rgba(88, 28, 135, 0.72), rgba(157, 23, 77, 0.65)),
+        url('/image.jpg');
       background-size: cover;
+      background-attachment: fixed;
       background-position: center;
-      pointer-events: none;
-      transform: translateZ(0);
     }
 
-    .aether-navbar {
-      background: linear-gradient(90deg, #e11d48 0%, #c026d3 50%, #6d28d9 100%);
-      box-shadow: 0 6px 24px rgba(109, 40, 217, 0.4);
+    .serif { font-family: 'Playfair Display', Georgia, serif; }
+    .container { max-width: 1280px; margin: 0 auto; padding: 0 18px; }
+    .icon { width: 16px; height: 16px; flex-shrink: 0; }
+
+    /* Sticky Header + Top Tabs */
+    .navbar {
+      position: sticky; top: 0; z-index: 50;
+      backdrop-filter: blur(18px);
+      background: linear-gradient(90deg, rgba(225,29,72,0.92) 0%, rgba(192,38,211,0.92) 50%, rgba(109,40,217,0.94) 100%);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-inner {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; padding: 10px 18px; max-width: 1280px; margin: 0 auto; flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--text); }
+    .brand img { width: 38px; height: 38px; border-radius: 11px; object-fit: cover; border: 1.5px solid var(--gold); }
+    .brand-title { font-size: 1.25rem; font-weight: 700; letter-spacing: 0.2px; }
+    .brand-sub { font-size: 0.72rem; color: var(--muted); display: block; }
+
+    .nav-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    select, input, textarea {
+      font-family: inherit; font-size: 0.87rem; color: var(--text);
+      background: var(--bg-soft); border: 1px solid var(--border);
+      border-radius: 10px; padding: 8px 12px; outline: none;
+    }
+    select:focus, input:focus, textarea:focus { border-color: var(--gold); }
+    select option { background: var(--card-solid); color: var(--text); }
+    .toast {
+      position: fixed; bottom: 20px; right: 20px; z-index: 120;
+      background: var(--card-solid); color: var(--text); border: 1.5px solid var(--gold);
+      padding: 10px 16px; border-radius: 12px; font-size: 0.84rem; font-weight: 600;
+      box-shadow: var(--shadow); display: none; max-width: 340px;
     }
 
-    .hero-banner {
-      background: linear-gradient(120deg, rgba(49, 16, 86, 0.94) 0%, rgba(134, 25, 143, 0.9) 55%, rgba(190, 24, 93, 0.9) 100%);
-      border: 1.5px solid rgba(244, 114, 182, 0.45);
-      box-shadow: 0 12px 32px rgba(24, 9, 48, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+    .btn {
+      border: 1px solid var(--border); background: var(--card-solid); color: var(--text);
+      padding: 8px 13px; border-radius: 10px; font-weight: 600; font-size: 0.83rem;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: 0.16s ease;
+    }
+    .btn:hover { transform: translateY(-1px); border-color: var(--gold); }
+    .btn-gold {
+      background: linear-gradient(135deg, #fbbf24, #f59e0b);
+      color: #0b0e14; border: none; font-weight: 700;
+    }
+    .btn-emerald {
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #ffffff; border: none; font-weight: 700;
+    }
+    .btn-ghost { background: transparent; }
+
+    /* Top Tabs Bar (All Above!) */
+    .top-tabs-wrap {
+      border-top: 1px solid var(--border);
+      background: color-mix(in srgb, var(--bg-soft) 72%, transparent);
+    }
+    .top-tabs {
+      max-width: 1280px; margin: 0 auto; padding: 8px 18px;
+      display: flex; gap: 8px; overflow-x: auto; align-items: center;
+    }
+    .tab-btn {
+      padding: 8px 15px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--card-solid); color: var(--muted); font-weight: 600; font-size: 0.84rem;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; transition: 0.16s ease;
+    }
+    .tab-btn:hover { color: var(--text); border-color: var(--gold); }
+    .tab-btn.active {
+      background: linear-gradient(135deg, rgba(245,158,11,0.22), rgba(236,72,153,0.16));
+      color: var(--text); border-color: var(--gold); box-shadow: 0 4px 14px rgba(245,158,11,0.18);
     }
 
-    .glossy-neon-panel {
-      background: linear-gradient(135deg, rgba(38, 12, 74, 0.94) 0%, rgba(76, 22, 118, 0.92) 52%, rgba(112, 20, 82, 0.92) 100%);
-      border: 1.5px solid rgba(244, 114, 182, 0.45);
-      box-shadow: 0 12px 34px rgba(15, 5, 32, 0.45), 0 0 24px rgba(236, 72, 153, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+    .tab-panel { display: none; padding: 18px 0 28px; }
+    .tab-panel.active { display: block; }
+
+    /* Compact Climate + Quick Style Strip */
+    .climate-strip {
+      display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+      padding: 14px 18px; border-radius: 16px; margin-bottom: 14px;
+      background: linear-gradient(135deg, rgba(245,158,11,0.13), rgba(16,185,129,0.10), rgba(56,189,248,0.10));
+      border: 1px solid var(--border);
+    }
+    .pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 4px 10px; border-radius: 999px; font-size: 0.74rem; font-weight: 700;
+      background: var(--gold-soft); color: var(--gold); border: 1px solid rgba(245,158,11,0.3);
+    }
+    .pill-green { background: var(--emerald-soft); color: var(--emerald); border-color: rgba(16,185,129,0.3); }
+
+    .chip-list { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .chip {
+      padding: 6px 12px; border-radius: 999px; font-size: 0.8rem; font-weight: 600;
+      color: var(--text); background: var(--card-solid); border: 1px solid var(--border);
+      cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: 0.15s ease;
+    }
+    .chip:hover { border-color: var(--gold); transform: translateY(-1px); }
+
+    /* Filters & Marketplace Grid */
+    .filter-bar {
+      display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 16px;
+      background: var(--card); border: 1px solid var(--border); padding: 12px; border-radius: 14px;
+    }
+    .market-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(265px, 1fr)); gap: 16px;
+    }
+    .product-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+      overflow: hidden; display: flex; flex-direction: column; transition: 0.2s ease; box-shadow: var(--shadow);
+    }
+    .product-card:hover { transform: translateY(-4px); border-color: var(--gold); }
+    .garment-stage {
+      height: 220px; position: relative; overflow: hidden; background: var(--bg-soft);
+      border-bottom: 1px solid var(--border);
+    }
+    .garment-stage img {
+      width: 100%; height: 100%; object-fit: cover; object-position: top center; transition: transform 0.3s ease;
+    }
+    .product-card:hover .garment-stage img { transform: scale(1.04); }
+    .match-badge {
+      position: absolute; top: 10px; left: 10px; z-index: 2;
+      background: rgba(16, 185, 129, 0.94); color: #fff; font-size: 0.72rem; font-weight: 700;
+      padding: 4px 9px; border-radius: 999px;
+    }
+    .disc-badge {
+      position: absolute; top: 10px; right: 10px; z-index: 2;
+      background: linear-gradient(135deg, #f43f5e, #ec4899); color: #fff; font-size: 0.72rem; font-weight: 700;
+      padding: 4px 9px; border-radius: 999px;
+    }
+    .product-body { padding: 14px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+    .price-row { display: flex; align-items: center; gap: 6px; margin-top: auto; padding-top: 8px; }
+    .price-now { font-size: 1.15rem; font-weight: 700; color: var(--gold); }
+    .price-old { font-size: 0.8rem; color: var(--muted); text-decoration: line-through; }
+
+    /* Cards & Grids */
+    .card {
+      background: var(--card); backdrop-filter: blur(14px);
+      border: 1px solid var(--border); border-radius: 18px; padding: 20px; box-shadow: var(--shadow);
+    }
+    .two-col { display: grid; grid-template-columns: 1.15fr 0.95fr; gap: 18px; }
+    @media (max-width: 860px) { .two-col { grid-template-columns: 1fr; } }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 14px; }
+    .kpi-box { background: var(--bg-soft); border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
+    .kpi-val { font-size: 1.35rem; font-weight: 700; color: var(--gold); }
+    .kpi-lbl { font-size: 0.76rem; color: var(--muted); }
+
+    .dir-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(225px, 1fr)); gap: 12px; margin-top: 14px; }
+    .dir-card {
+      background: var(--bg-soft); border: 1px solid var(--border); border-radius: 14px; padding: 14px;
+      display: flex; flex-direction: column; gap: 6px;
     }
 
-    .colorful-panel {
-      background: linear-gradient(135deg, rgba(255, 241, 248, 0.97) 0%, rgba(243, 232, 255, 0.97) 52%, rgba(238, 242, 255, 0.97) 100%);
-      border: 1.5px solid rgba(216, 180, 254, 0.9);
-      box-shadow: 0 14px 36px rgba(30, 11, 54, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+    .stylist-form { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 12px; }
+    @media (max-width: 640px) { .stylist-form { grid-template-columns: 1fr; } }
+    .stylist-result {
+      margin-top: 14px; padding: 14px; border-radius: 14px;
+      background: var(--bg-soft); border: 1px solid var(--border);
     }
 
-    .glossy-box {
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0.08) 100%);
-      border: 1.5px solid rgba(244, 114, 182, 0.45);
-      color: #ffffff;
-      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.35), 0 4px 12px rgba(15, 5, 32, 0.22);
-      transition: all 0.2s ease;
+    /* Modals */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.72); backdrop-filter: blur(6px);
+      display: none; align-items: center; justify-content: center; z-index: 90; padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      background: var(--card-solid); border: 1px solid var(--border); border-radius: 18px;
+      max-width: 540px; width: 100%; padding: 22px; max-height: 90vh; overflow-y: auto;
     }
 
-    .glossy-box::placeholder {
-      color: rgba(253, 230, 255, 0.72);
+    .status-log {
+      margin-top: 10px; padding: 10px; border-radius: 10px; font-size: 0.8rem;
+      background: var(--bg-soft); border: 1px solid var(--border); white-space: pre-wrap;
     }
-
-    .glossy-box:hover {
-      border-color: #22d3ee;
-      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.45), 0 0 14px rgba(34, 211, 238, 0.35);
-    }
-
-    .glossy-box:focus {
-      outline: none;
-      border-color: #f472b6;
-      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.5), 0 0 18px rgba(244, 114, 182, 0.5);
-    }
-
-    .glossy-box option {
-      background-color: #2e1065;
-      color: #ffffff;
-    }
-
-    .glossy-dropdown-menu {
-      background: linear-gradient(160deg, rgba(42, 14, 86, 0.98) 0%, rgba(88, 28, 135, 0.98) 55%, rgba(131, 24, 67, 0.98) 100%);
-      border: 1.5px solid rgba(244, 114, 182, 0.65);
-      box-shadow: 0 18px 40px rgba(10, 3, 24, 0.65), 0 0 22px rgba(236, 72, 153, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.25);
-    }
-
-    .dropdown-item {
-      transition: all 0.15s ease;
-    }
-
-    .dropdown-item:hover {
-      background: linear-gradient(90deg, rgba(236, 72, 153, 0.45), rgba(34, 211, 238, 0.35));
-      transform: translateX(3px);
-    }
-
-    .dropdown-item-active {
-      background: linear-gradient(90deg, #ec4899 0%, #8b5cf6 100%);
-      box-shadow: 0 4px 12px rgba(236, 72, 153, 0.45);
-    }
-
-    .swatch-pill {
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.06) 100%);
-      border: 1.5px solid rgba(255, 255, 255, 0.25);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3);
-      transition: all 0.2s ease;
-    }
-
-    .swatch-pill:hover {
-      transform: translateY(-1px);
-      border-color: rgba(255, 255, 255, 0.65);
-    }
-
-    .swatch-pill-active {
-      background: linear-gradient(135deg, #ec4899 0%, #8b5cf6 100%);
-      border: 1.5px solid #ffffff;
-      box-shadow: 0 0 16px rgba(236, 72, 153, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.5);
-      transform: translateY(-1px);
-    }
-
-    .dress-card {
-      content-visibility: auto;
-      contain-intrinsic-size: 380px;
-      transition: transform 0.2s ease, box-shadow 0.2s ease;
-    }
-
-    .dress-card:hover {
-      transform: translateY(-4px);
-      box-shadow: 0 16px 34px rgba(236, 72, 153, 0.28), 0 8px 20px rgba(30, 11, 54, 0.35);
-    }
-
-    .card-theme-aarong {
-      background: linear-gradient(160deg, #fff4eb 0%, #ffe0c7 52%, #ffd6e7 100%);
-      border: 1.5px solid #fb923c;
-    }
-
-    .card-theme-yellow {
-      background: linear-gradient(160deg, #fefce8 0%, #fef08a 42%, #fce7f3 100%);
-      border: 1.5px solid #facc15;
-    }
-
-    .card-theme-infinity {
-      background: linear-gradient(160deg, #eef2ff 0%, #dbeafe 48%, #f3e8ff 100%);
-      border: 1.5px solid #818cf8;
-    }
-
-    .card-theme-sailor {
-      background: linear-gradient(160deg, #ecfeff 0%, #cffafe 48%, #e0e7ff 100%);
-      border: 1.5px solid #22d3ee;
-    }
-
-    .card-theme-cats-eye {
-      background: linear-gradient(160deg, #f5f3ff 0%, #e9d5ff 50%, #fce7f3 100%);
-      border: 1.5px solid #a78bfa;
-    }
-
-    .card-theme-ecstasy {
-      background: linear-gradient(160deg, #fdf2f8 0%, #fbcfe8 50%, #fae8ff 100%);
-      border: 1.5px solid #f472b6;
-    }
-
-    .card-theme-default {
-      background: linear-gradient(160deg, #fdf4ff 0%, #fae8ff 50%, #e0e7ff 100%);
-      border: 1.5px solid #c084fc;
-    }
-
-    .studio-img-blend {
-      mix-blend-mode: multiply;
-      filter: contrast(1.04) saturate(1.06);
-    }
-
-    .chatbot-fab {
-      background: linear-gradient(135deg, #f43f5e 0%, #a855f7 50%, #6366f1 100%);
-      box-shadow: 0 10px 28px rgba(168, 85, 247, 0.55);
-      transition: transform 0.2s ease;
-    }
-
-    .chatbot-fab:hover {
-      transform: scale(1.07);
-    }
-
-    .logo-interactive {
-      transition: transform 0.25s ease, box-shadow 0.25s ease;
-    }
-
-    .logo-interactive:hover {
-      transform: scale(1.08) rotate(-2deg);
-      box-shadow: 0 0 22px rgba(255, 255, 255, 0.55);
+    .footer {
+      margin-top: 24px; padding: 18px 0 28px; border-top: 1px solid var(--border);
+      font-size: 0.8rem; color: var(--muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px;
     }
   </style>
 </head>
-
-<body class="text-slate-900 min-h-screen">
-  <div class="bg-fixed-layer"></div>
-
-  <header class="aether-navbar sticky top-0 z-40 px-4 sm:px-6 py-2.5 text-white">
-    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
-      <button onclick="handleLogoClick()" class="flex items-center gap-3.5 text-left group focus:outline-none">
-        <div
-          class="h-14 w-14 sm:h-16 sm:w-16 rounded-2xl overflow-hidden bg-white/15 border-2 border-white/60 shadow-lg logo-interactive flex-shrink-0">
-          <img src="/logo.png" alt="Aether Logo" class="w-full h-full object-cover" />
-        </div>
+<body>
+  <header class="navbar">
+    <div class="nav-inner">
+      <a href="#" class="brand">
+        <img src="/favicon-192.png" alt="Aether Logo" />
         <div>
-          <div class="text-2xl sm:text-3xl font-black tracking-wider leading-none drop-shadow">AETHER</div>
-          <div class="text-xs sm:text-sm text-pink-100 font-medium mt-0.5">Bangladesh's Smart Cross-Brand Fashion Hub
-          </div>
+          <span class="brand-title serif">Aether</span>
+          <span class="brand-sub" data-i18n="tagline">Weather-Adaptive BD Style & Marketplace</span>
         </div>
-      </button>
-
-      <div class="flex flex-wrap items-center gap-2">
-        <span id="tierBadge"
-          class="px-3 py-1.5 rounded-full text-xs font-bold bg-purple-950/60 border border-pink-300/40 text-pink-100">Free
-          Tier</span>
-        <input id="phoneInput" type="text" placeholder="88019XXXXXXXX"
-          class="px-3 py-1.5 rounded-2xl text-sm text-white placeholder-pink-200/75 bg-purple-950/55 border border-pink-300/50 focus:outline-none focus:ring-2 focus:ring-amber-300 w-36 sm:w-44" />
-        <button id="proActionBtn" onclick="handleProAction()"
-          class="px-4 py-1.5 rounded-2xl text-sm font-bold bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-slate-950 shadow-md transition">Activate
-          Pro (OTP)</button>
+      </a>
+      <div class="nav-controls">
+        <span class="pill pill-green" id="headerTempPill">--°C · Dhaka</span>
+        <select id="citySelect" aria-label="Division">
+          <option value="dhaka">Dhaka (ঢাকা)</option>
+          <option value="chattogram">Chattogram (চট্টগ্রাম)</option>
+          <option value="sylhet">Sylhet (সিলেট)</option>
+          <option value="rajshahi">Rajshahi (রাজশাহী)</option>
+          <option value="khulna">Khulna (খুলনা)</option>
+          <option value="barishal">Barishal (বরিশাল)</option>
+          <option value="rangpur">Rangpur (রংপুর)</option>
+          <option value="mymensingh">Mymensingh (ময়মনসিংহ)</option>
+        </select>
+        <button class="btn" id="langToggle">বাংলা</button>
+        <button class="btn" id="themeToggle">☀️ Light</button>
+        <button class="btn btn-ghost" id="privacyBtn" data-i18n="privacyBtn">Privacy & IP</button>
+        <button class="btn" id="bagBtn">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+          <span id="bagCount">0</span>
+        </button>
+        <button class="btn btn-gold" id="proBtn">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          <span data-i18n="proBtn">Pro (৳1/day)</span>
+        </button>
       </div>
+    </div>
+
+    <!-- ALL NAVIGATION TABS RIGHT AT THE TOP -->
+    <div class="top-tabs-wrap">
+      <nav class="top-tabs">
+        <button class="tab-btn active" data-tab="market">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/></svg>
+          <span data-i18n="tabMarket">Partner Marketplace</span>
+        </button>
+        <button class="tab-btn" data-tab="stylist">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3L12 3Z"/></svg>
+          <span data-i18n="tabStylist">AI Stylist & Pro ROI</span>
+        </button>
+        <button class="tab-btn" data-tab="wardrobe">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23Z"/></svg>
+          <span data-i18n="tabWardrobe">My Digital Wardrobe</span>
+        </button>
+        <button class="tab-btn" data-tab="seller">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M2 7h20v3a2 2 0 0 1-4 0 2 2 0 0 1-4 0 2 2 0 0 1-4 0 2 2 0 0 1-4 0 2 2 0 0 1-4 0Z"/></svg>
+          <span data-i18n="tabSeller">Sell on Aether (B2B)</span>
+        </button>
+        <button class="tab-btn" data-tab="applink">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"/><path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"/><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"/><path d="M19.1 4.9C23 8.8 23 15.2 19.1 19.1"/></svg>
+          <span data-i18n="tabApplink">AppLink Live (21213)</span>
+        </button>
+      </nav>
     </div>
   </header>
 
-  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-5 space-y-5">
-    <section
-      class="hero-banner rounded-3xl p-5 sm:p-6 text-white flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-      <div>
-        <div class="inline-flex items-center gap-2 text-xs font-bold tracking-widest uppercase text-emerald-300 mb-1.5">
-          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-          POWERED BY BANGLALINK APPLINK &amp; AI
-        </div>
-        <h1 class="text-xl sm:text-2xl font-extrabold leading-snug">Compare Aarong, Yellow, Infinity, Sailor, Cats Eye
-          &amp; Ecstasy</h1>
-        <p class="text-sm text-pink-100/90 mt-1">Set your height, weight &amp; budget — compare live outfits &amp; ask
-          your AI Fashion Buddy anytime.</p>
-      </div>
-      <div class="flex flex-wrap items-center gap-3">
-        <button onclick="toggleFitProfile()"
-          class="flex items-center gap-2.5 px-4 py-2.5 rounded-2xl bg-gradient-to-r from-pink-500 to-rose-500 hover:from-pink-400 hover:to-rose-400 text-white font-bold text-sm shadow-lg border border-white/30 transition">
-          <img src="/myfitprofile.jpg" alt="Fit" class="w-7 h-7 rounded-full object-cover border border-white/70" />
-          <span>My Fit Profile</span>
-          <span id="fitPillBadge"
-            class="hidden px-2 py-0.5 rounded-full text-xs bg-white text-rose-600 font-extrabold"></span>
-        </button>
-        <button onclick="openComboModal()"
-          class="flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-white font-bold text-sm shadow-lg border border-white/30 transition">
-          <span>🎁 Budget Combo</span>
-        </button>
-      </div>
-    </section>
-
-    <section id="fitProfilePanel" class="hidden glossy-neon-panel rounded-3xl p-5 space-y-4 text-white">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <div class="flex items-center gap-2.5">
-          <img src="/myfitprofile.jpg" alt="My Fit Profile"
-            class="w-8 h-8 rounded-full object-cover border-2 border-pink-400" />
-          <div>
-            <h2 class="text-base font-extrabold text-white">Your Body &amp; Fit Profile</h2>
-            <p class="text-xs text-pink-200">Used by AI Fashion Buddy, Size Advisor &amp; Smart Fit Search</p>
+  <main class="container">
+    <!-- TAB 1: MARKETPLACE (DEFAULT TOP VIEW) -->
+    <section class="tab-panel active" id="tab-market">
+      <div class="climate-strip">
+        <div style="flex:1;min-width:260px;">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span class="pill" id="weatherTag">Live Climate</span>
+            <strong class="serif" style="font-size:1.1rem;" id="weatherTitle">Dhaka Climate Brief</strong>
+            <span style="font-size:0.82rem;color:var(--muted);" id="weatherMeta">--°C · Humidity --%</span>
           </div>
+          <p style="font-size:0.84rem;color:var(--muted);margin-top:4px;" id="weatherAdvice">Loading live Bangladesh climate brief...</p>
         </div>
-        <div class="flex items-center gap-2">
-          <span id="recommendedSizeBadge"
-            class="px-3 py-1 rounded-full text-xs font-extrabold bg-gradient-to-r from-rose-500 to-purple-500 text-white shadow border border-white/30">Recommended
-            Size: M</span>
-          <button onclick="toggleFitProfile()" class="text-pink-200 hover:text-white font-bold text-lg px-2">✕</button>
-        </div>
-      </div>
-
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-        <div>
-          <label class="block text-xs font-bold text-pink-100 mb-1">Height (cm)</label>
-          <input id="fitHeight" type="number" value="165" oninput="updateFitRecommendation()"
-            class="glossy-box w-full px-3.5 py-2 rounded-2xl text-sm font-semibold" />
-        </div>
-        <div>
-          <label class="block text-xs font-bold text-pink-100 mb-1">Weight (kg)</label>
-          <input id="fitWeight" type="number" value="60" oninput="updateFitRecommendation()"
-            class="glossy-box w-full px-3.5 py-2 rounded-2xl text-sm font-semibold" />
-        </div>
-        <div>
-          <label class="block text-xs font-bold text-pink-100 mb-1">Body Type</label>
-          <select id="fitBody" onchange="updateFitRecommendation()"
-            class="glossy-box w-full px-3.5 py-2 rounded-2xl text-sm font-semibold">
-            <option value="Slim">Slim</option>
-            <option value="Regular" selected>Regular</option>
-            <option value="Athletic">Athletic</option>
-            <option value="Plus">Plus / Relaxed</option>
-          </select>
-        </div>
-        <div>
-          <label class="block text-xs font-bold text-pink-100 mb-1">Chest / Bust</label>
-          <select id="fitChest" onchange="updateFitRecommendation()"
-            class="glossy-box w-full px-3.5 py-2 rounded-2xl text-sm font-semibold">
-            <option value="34&quot; (XS)">34" (XS)</option>
-            <option value="36&quot; (S)">36" (S)</option>
-            <option value="38&quot; (M)" selected>38" (M)</option>
-            <option value="40&quot; (L)">40" (L)</option>
-            <option value="42&quot; (XL)">42" (XL)</option>
-            <option value="44&quot;+ (XXL)">44"+ (XXL)</option>
-          </select>
-        </div>
-        <div>
-          <label class="block text-xs font-bold text-pink-100 mb-1">Preferred Style</label>
-          <select id="fitStyle" class="glossy-box w-full px-3.5 py-2 rounded-2xl text-sm font-semibold">
-            <option value="All">Any Style</option>
-            <option value="Ethnic">Ethnic / Kurti / Panjabi</option>
-            <option value="Casual">Casual / Daily Wear</option>
-            <option value="Festive">Festive / Party</option>
-            <option value="Formal">Office / Smart</option>
-            <option value="Winter">Jacket / Sweater / Winter</option>
-          </select>
+        <div class="chip-list">
+          <button class="chip" onclick="quickFilter('All','Saree')">✨ Saree</button>
+          <button class="chip" onclick="quickFilter('All','Kurti')">🌸 Kurti</button>
+          <button class="chip" onclick="quickFilter('All','Panjabi')">🕌 Panjabi</button>
+          <button class="chip" onclick="quickFilter('All','Shirt')">👔 Shirt</button>
+          <button class="chip" onclick="quickFilter('All','Polo')">👕 Polo</button>
+          <button class="chip" onclick="quickFilter('All','Jacket')">🧥 Jacket</button>
+          <button class="chip" style="background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#0b0e14;border:none;" onclick="buildOutfitBundle()">🪄 Build Full Outfit</button>
         </div>
       </div>
 
-      <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
-        <p id="fitSummaryText" class="text-xs font-medium text-pink-100">Tip: Click <b>Find My Fit</b> to filter outfits
-          tailored to your body type &amp; preferred style.</p>
-        <button onclick="findMyFitOutfits()"
-          class="px-5 py-2 rounded-2xl text-sm font-bold bg-gradient-to-r from-cyan-400 via-fuchsia-500 to-rose-500 hover:opacity-95 text-white shadow-lg border border-white/30 transition">✨
-          Find My Fit</button>
+      <div class="filter-bar">
+        <input type="text" id="searchInput" autocomplete="off" style="flex:1;min-width:170px;" placeholder="Search shirts, sarees, brand, fabric, district..." />
+        <select id="tierFilter">
+          <option value="All">All Tiers (Local + Top Brands)</option>
+          <option value="Local Boutique">Local Boutiques (Free)</option>
+          <option value="Top Brand">Top Brands (Pro ৳1/day)</option>
+        </select>
+        <select id="brandFilter">
+          <option value="All">All Brands & Boutiques</option>
+          <option value="Aarong">Aarong</option>
+          <option value="Yellow">Yellow</option>
+          <option value="Sailor">Sailor</option>
+          <option value="Cats Eye">Cats Eye</option>
+          <option value="Ecstasy">Ecstasy</option>
+          <option value="Infinity">Infinity</option>
+          <option value="Le Reve">Le Reve</option>
+          <option value="Kay Kraft">Kay Kraft</option>
+          <option value="Anjan's">Anjan's</option>
+          <option value="Richman">Richman</option>
+          <option value="Dhakai Loom Collective">Dhakai Loom Collective</option>
+          <option value="Sylhet Tea-Estate Linen">Sylhet Tea-Estate Linen</option>
+          <option value="Chattogram Coastal Fit">Chattogram Coastal Fit</option>
+          <option value="Tangail Heritage Weaves">Tangail Heritage Weaves</option>
+        </select>
+        <select id="genderFilter">
+          <option value="All">All Genders</option>
+          <option value="Women">Women</option>
+          <option value="Men">Men</option>
+          <option value="Kids">Kids</option>
+        </select>
+        <select id="catFilter">
+          <option value="All">All Categories</option>
+          <option value="Saree">Saree</option>
+          <option value="Salwar Kameez">Salwar Kameez</option>
+          <option value="Kurti">Kurti</option>
+          <option value="Panjabi">Panjabi</option>
+          <option value="Shirt">Shirt</option>
+          <option value="Polo">Polo</option>
+          <option value="T-Shirt">T-Shirt</option>
+          <option value="Blazer">Blazer</option>
+          <option value="Blazer">Blazer</option>
+              <option value="Jacket">Jacket</option>
+          <option value="Cardigan">Cardigan</option>
+          <option value="Footwear">Footwear</option>
+              <option value="Bags & Totes">Bags & Totes</option>
+          <option value="Bags & Totes">Bags & Totes</option>
+        </select>
+        <select id="sortFilter">
+          <option value="match">Sort: Best Weather Match</option>
+          <option value="price_asc">Sort: Lowest Price</option>
+          <option value="price_desc">Sort: Highest Price</option>
+          <option value="discount_desc">Sort: Biggest Discount</option>
+        </select>
+        <input type="number" id="budgetFilter" autocomplete="off" value="9000" min="500" max="15000" step="250" style="width:95px;" title="Max BDT" />
+        <button class="btn" id="savedOnlyBtn" title="View Saved Favorites">❤️ Saved (<span id="wishCount">0</span>)</button>
+        <button class="btn" id="resetFilterBtn">↺ Reset</button>
+        <button class="btn btn-gold" id="demoProToggle" title="Preview Pro Subscription">👑 Preview Pro</button>
       </div>
-    </section>
 
-    <section class="flex flex-wrap items-center justify-between gap-3">
-      <div class="flex flex-wrap items-center gap-2">
-        <button onclick="setGender('Women')" id="tabWomen"
-          class="px-4 py-2 rounded-full text-sm font-bold transition shadow">👩 Women</button>
-        <button onclick="setGender('Men')" id="tabMen"
-          class="px-4 py-2 rounded-full text-sm font-bold transition shadow">👨 Men</button>
-        <button onclick="setGender('Kids')" id="tabKids"
-          class="px-4 py-2 rounded-full text-sm font-bold transition shadow">🧒 Kids</button>
-        <button onclick="setGender('All')" id="tabAll"
-          class="px-4 py-2 rounded-full text-sm font-bold transition shadow">🏬 All Brands</button>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:0.84rem;color:var(--muted);">
+        <span id="catalogCountLabel">Loading 25,200+ BD items...</span>
+        <span>Cross-BD Hub · 10 Top Brands + 4 Artisan Guilds · 25,200+ Items</span>
+      </div>
+      <div class="market-grid" id="marketGrid"></div>
+      <div style="text-align:center;margin-top:20px;">
+        <button class="btn btn-gold" id="loadMoreBtn" style="padding:10px 26px;font-size:0.92rem;display:none;" onclick="loadMore()">Load More Outfits (+24)</button>
+      </div>
 
-        <div id="kidsSubTabs"
-          class="hidden flex items-center gap-1.5 ml-2 bg-purple-950/75 p-1 rounded-full border border-pink-300/40">
-          <button onclick="setKidsSub('All')" id="kidsAll"
-            class="px-3 py-1 rounded-full text-xs font-bold transition">All Kids</button>
-          <button onclick="setKidsSub('Boys')" id="kidsBoys"
-            class="px-3 py-1 rounded-full text-xs font-bold transition">Boys</button>
-          <button onclick="setKidsSub('Girls')" id="kidsGirls"
-            class="px-3 py-1 rounded-full text-xs font-bold transition">Girls</button>
+      <div class="card" style="margin-top:22px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+          <h3 class="serif" data-i18n="dirTitle">Official BD Brand Style Directory (Zero-Scraping Policy)</h3>
+          <span class="pill" data-i18n="dirBadge">Direct Official Store Links</span>
         </div>
-      </div>
-
-      <div class="flex items-center gap-2.5">
-        <span id="outfitsCount"
-          class="px-4 py-1.5 rounded-full text-xs font-extrabold bg-purple-950/90 text-cyan-200 border border-cyan-400/40 shadow">Loading
-          outfits...</span>
-        <button onclick="openSavedModal()"
-          class="px-4 py-1.5 rounded-full text-xs font-extrabold bg-gradient-to-r from-rose-500 to-pink-500 text-white hover:opacity-95 border border-white/40 shadow">❤️
-          Saved (<span id="savedCount">0</span>)</button>
+        <p style="font-size:0.82rem;color:var(--muted);margin-top:4px;" data-i18n="dirDesc">
+          Aether respects brand IP & privacy: we never scrape or host third-party brand images. Explore fabric guidance below and visit official brand storefronts directly.
+        </p>
+        <div class="dir-grid" id="brandDirectory"></div>
       </div>
     </section>
 
-    <section class="glossy-neon-panel rounded-3xl p-4 sm:p-5 space-y-3.5 text-white relative z-30">
-      <div class="flex flex-wrap items-center gap-2.5">
-        <input id="searchInput" type="text" placeholder="🔍 Search dress, brand, fabric (e.g. Shirt, Kurti, Panjabi)..."
-          oninput="applyFilters()"
-          class="glossy-box flex-1 min-w-[220px] px-4 py-2.5 rounded-full text-sm font-medium" />
-        <div class="flex items-center gap-2">
-          <input id="minPrice" type="number" placeholder="৳ Min" oninput="applyFilters()"
-            class="glossy-box w-24 sm:w-28 px-3.5 py-2.5 rounded-full text-sm font-semibold text-center" />
-          <span class="text-pink-200 font-bold">–</span>
-          <input id="maxPrice" type="number" placeholder="৳ Max" oninput="applyFilters()"
-            class="glossy-box w-24 sm:w-28 px-3.5 py-2.5 rounded-full text-sm font-semibold text-center" />
-        </div>
-        <button onclick="resetFilters()"
-          class="px-5 py-2.5 rounded-full text-xs font-extrabold bg-gradient-to-r from-rose-500 to-pink-600 hover:opacity-95 text-white border border-white/35 shadow-md transition">↺
-          Reset</button>
-      </div>
-
-      <!-- 1-Click Quick Search Chips -->
-      <div class="flex flex-wrap items-center gap-1.5 text-xs">
-        <span class="font-bold text-pink-200 mr-1">⚡ Quick Search:</span>
-        <button onclick="quickSearch('Sari')" class="swatch-pill px-3 py-1 rounded-full font-semibold text-white">Saree
-          / Sari</button>
-        <button onclick="quickSearch('Kurti')"
-          class="swatch-pill px-3 py-1 rounded-full font-semibold text-white">Kurti</button>
-        <button onclick="quickSearch('Panjabi')"
-          class="swatch-pill px-3 py-1 rounded-full font-semibold text-white">Panjabi</button>
-        <button onclick="quickSearch('Shirt')"
-          class="swatch-pill px-3 py-1 rounded-full font-semibold text-white">Shirt</button>
-        <button onclick="quickSearch('Polo')"
-          class="swatch-pill px-3 py-1 rounded-full font-semibold text-white">Polo</button>
-        <button onclick="quickSearch('T-Shirt')"
-          class="swatch-pill px-3 py-1 rounded-full font-semibold text-white">T-Shirt</button>
-        <button onclick="quickSearch('Jacket')"
-          class="swatch-pill px-3 py-1 rounded-full font-semibold text-white">Jacket</button>
-      </div>
-
-      <div class="flex flex-wrap items-center gap-3">
-        <div class="relative custom-dd">
-          <button onclick="toggleDropdown('brandMenu', event)"
-            class="glossy-box px-4 py-2 rounded-full text-xs sm:text-sm font-bold flex items-center gap-2 whitespace-nowrap">
-            <span id="brandLabel">🏷️ Brand: All</span>
-            <span class="text-pink-200 text-xs">▾</span>
-          </button>
-          <div id="brandMenu"
-            class="hidden glossy-dropdown-menu absolute left-0 mt-2 w-52 rounded-3xl p-2 z-50 space-y-1"></div>
-        </div>
-
-        <div class="relative custom-dd">
-          <button onclick="toggleDropdown('categoryMenu', event)"
-            class="glossy-box px-4 py-2 rounded-full text-xs sm:text-sm font-bold flex items-center gap-2 whitespace-nowrap">
-            <span id="categoryLabel">👗 Category: All</span>
-            <span class="text-pink-200 text-xs">▾</span>
-          </button>
-          <div id="categoryMenu"
-            class="hidden glossy-dropdown-menu absolute left-0 mt-2 w-64 max-h-72 overflow-y-auto rounded-3xl p-2 z-50 space-y-1">
+    <!-- TAB 2: AI STYLIST & PRO ROI -->
+    <section class="tab-panel" id="tab-stylist">
+      <div class="two-col">
+        <div class="card">
+          <h2 class="serif" style="font-size:1.4rem;" data-i18n="aiTitle">Instant AI Occasion & Budget Stylist</h2>
+          <p style="font-size:0.84rem;color:var(--muted);margin-top:4px;">
+            Get climate-smart outfit recommendations in English or বাংলা using live Open-Meteo Bangladesh data.
+          </p>
+          <div class="stylist-form">
+            <select id="aiOccasion">
+              <option value="Varsity / Office">Varsity / Office</option>
+              <option value="Eid / Festive">Eid / Festive</option>
+              <option value="Rainy Commute">Rainy Commute</option>
+              <option value="Date / Hangout">Date / Hangout</option>
+            </select>
+            <select id="aiGender">
+              <option value="Unisex">Unisex</option>
+              <option value="Women">Women</option>
+              <option value="Men">Men</option>
+            </select>
+            <input type="number" id="aiBudget" value="2200" min="500" max="15000" step="100" placeholder="Budget (BDT)" />
+          </div>
+          <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
+            <input type="text" id="aiNotes" style="flex:1;min-width:190px;" placeholder="Optional note (e.g. breathable pastel look, waterproof shoes)" />
+            <button class="btn" id="micAiBtn" title="Voice Input">🎤</button>
+            <button class="btn btn-gold" id="runAiBtn">✨ <span data-i18n="styleMe">Style Me</span></button>
+            <button class="btn" id="speakAiBtn" title="Read Aloud">🔊</button>
+          </div>
+          <div class="stylist-result" id="stylistResult">
+            <span style="color:var(--muted);font-size:0.84rem;" data-i18n="aiHint">Click "Style Me" for a climate-smart outfit + partner boutique match.</span>
           </div>
         </div>
 
-        <div class="relative custom-dd">
-          <button onclick="toggleDropdown('sortMenu', event)"
-            class="glossy-box px-4 py-2 rounded-full text-xs sm:text-sm font-bold flex items-center gap-2 whitespace-nowrap">
-            <span id="sortLabel">✨ Sort: Featured</span>
-            <span class="text-pink-200 text-xs">▾</span>
-          </button>
-          <div id="sortMenu"
-            class="hidden glossy-dropdown-menu absolute left-0 mt-2 w-56 rounded-3xl p-2 z-50 space-y-1"></div>
-        </div>
-
-        <div id="bestBudgetPick" class="ml-auto text-xs font-extrabold text-emerald-300 drop-shadow whitespace-nowrap">
-        </div>
-      </div>
-
-      <div class="flex flex-wrap items-center gap-2 pt-0.5">
-        <span class="text-xs font-extrabold tracking-wide text-pink-200 mr-1">🎨 Colour:</span>
-        <button onclick="setColour('All')" id="colAll"
-          class="swatch-pill swatch-pill-active px-3.5 py-1.5 rounded-full text-xs font-bold text-white flex items-center gap-1.5">
-          <span
-            class="w-3.5 h-3.5 rounded-full bg-gradient-to-tr from-pink-400 via-amber-300 to-cyan-400 border border-white/80"></span>All
-        </button>
-        <button onclick="setColour('Black')" id="colBlack"
-          class="swatch-pill px-3.5 py-1.5 rounded-full text-xs font-bold text-white flex items-center gap-1.5">
-          <span
-            class="w-3.5 h-3.5 rounded-full bg-gradient-to-br from-slate-700 to-black border border-white/70"></span>Black
-        </button>
-        <button onclick="setColour('White')" id="colWhite"
-          class="swatch-pill px-3.5 py-1.5 rounded-full text-xs font-bold text-white flex items-center gap-1.5">
-          <span
-            class="w-3.5 h-3.5 rounded-full bg-gradient-to-br from-white to-slate-200 border border-purple-300"></span>White
-        </button>
-        <button onclick="setColour('Blue')" id="colBlue"
-          class="swatch-pill px-3.5 py-1.5 rounded-full text-xs font-bold text-white flex items-center gap-1.5">
-          <span
-            class="w-3.5 h-3.5 rounded-full bg-gradient-to-br from-cyan-400 to-blue-600 border border-white/80"></span>Blue
-        </button>
-        <button onclick="setColour('Red')" id="colRed"
-          class="swatch-pill px-3.5 py-1.5 rounded-full text-xs font-bold text-white flex items-center gap-1.5">
-          <span
-            class="w-3.5 h-3.5 rounded-full bg-gradient-to-br from-rose-400 to-red-600 border border-white/80"></span>Red
-        </button>
-        <button onclick="setColour('Green')" id="colGreen"
-          class="swatch-pill px-3.5 py-1.5 rounded-full text-xs font-bold text-white flex items-center gap-1.5">
-          <span
-            class="w-3.5 h-3.5 rounded-full bg-gradient-to-br from-emerald-300 to-green-600 border border-white/80"></span>Green
-        </button>
-      </div>
-
-      <div class="flex flex-wrap items-center justify-between gap-2 text-xs pt-2 border-t border-white/15">
-        <div class="flex flex-wrap items-center gap-1.5">
-          <span class="font-bold text-pink-200 mr-1">💰 Quick Budget:</span>
-          <button onclick="setBudget(0, 1500)" class="swatch-pill px-3 py-1 rounded-full font-semibold text-white">Under
-            ৳1,500</button>
-          <button onclick="setBudget(1500, 3500)"
-            class="swatch-pill px-3 py-1 rounded-full font-semibold text-white">৳1,500 – ৳3,500</button>
-          <button onclick="setBudget(3500, 6000)"
-            class="swatch-pill px-3 py-1 rounded-full font-semibold text-white">৳3,500 – ৳6,000</button>
-          <button onclick="setBudget('', '')" class="swatch-pill px-3 py-1 rounded-full font-semibold text-white">All
-            Prices</button>
-        </div>
-
-        <div class="flex flex-wrap items-center gap-1.5">
-          <span class="font-bold text-pink-200 mr-1">Stores:</span>
-          <a href="https://www.aarong.com/bgd/" target="_blank"
-            class="px-2.5 py-1 rounded-full bg-gradient-to-r from-orange-500 to-rose-500 text-white font-bold hover:opacity-90 shadow">Aarong
-            →</a>
-          <a href="https://www.yellowclothing.net/" target="_blank"
-            class="px-2.5 py-1 rounded-full bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-bold hover:opacity-90 shadow">Yellow
-            →</a>
-          <a href="https://infinitymegamall.com/" target="_blank"
-            class="px-2.5 py-1 rounded-full bg-gradient-to-r from-indigo-500 to-purple-500 text-white font-bold hover:opacity-90 shadow">Infinity
-            →</a>
-          <a href="https://www.sailor.clothing/" target="_blank"
-            class="px-2.5 py-1 rounded-full bg-gradient-to-r from-cyan-500 to-teal-500 text-white font-bold hover:opacity-90 shadow">Sailor
-            →</a>
-          <a href="https://catseye.com.bd/" target="_blank"
-            class="px-2.5 py-1 rounded-full bg-gradient-to-r from-violet-500 to-fuchsia-500 text-white font-bold hover:opacity-90 shadow">Cats
-            Eye →</a>
-          <a href="https://ecstasybd.com/" target="_blank"
-            class="px-2.5 py-1 rounded-full bg-gradient-to-r from-pink-500 to-rose-500 text-white font-bold hover:opacity-90 shadow">Ecstasy
-            →</a>
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <span class="pill pill-green" id="applinkModePill">AppLink APP_019281</span>
+            <span style="font-size:0.78rem;color:var(--muted);" id="proStatusBadge">Free Tier</span>
+          </div>
+          <h2 class="serif" style="margin-top:10px;font-size:1.35rem;" data-i18n="whyProTitle">Why Aether Pro (৳1/day)?</h2>
+          <ul style="margin:10px 0 0 18px;font-size:0.85rem;color:var(--muted);display:flex;flex-direction:column;gap:6px;">
+            <li>Instant Banglalink SMS when weather-matched boutique items drop 20–31% off.</li>
+            <li>Morning commute & rain-risk fabric brief before you leave home.</li>
+            <li>2-Way Offline SMS: text <b>aether DHAKA</b> to <b>21213</b> without internet.</li>
+            <li>Zero-card Banglalink mobile billing (৳1/day, 40% telco revenue share).</li>
+          </ul>
+          <div class="kpi-grid">
+            <div class="kpi-box"><div class="kpi-val" id="kpiSubs">142</div><div class="kpi-lbl">Pro Subscribers (৳1/d)</div></div>
+            <div class="kpi-box"><div class="kpi-val" id="kpiSms">38</div><div class="kpi-lbl">Flash SMS Alerts Sent</div></div>
+            <div class="kpi-box"><div class="kpi-val" id="kpiListings">18</div><div class="kpi-lbl">Verified Partner Drops</div></div>
+            <div class="kpi-box"><div class="kpi-val" id="kpiB2b">৳6,420</div><div class="kpi-lbl">Profit (5% Comm + B2B)</div></div>
+          </div>
         </div>
       </div>
     </section>
 
-    <div id="compareBar"
-      class="hidden glossy-neon-panel rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-white">
-      <div class="text-sm font-bold">⚖️ Selected for Compare: <span id="compareCountText"
-          class="text-cyan-300">0/3</span></div>
-      <div class="flex items-center gap-2">
-        <button onclick="openCompareModal()"
-          class="px-4 py-1.5 rounded-xl bg-gradient-to-r from-cyan-400 to-indigo-500 text-slate-950 text-xs font-extrabold shadow">Compare
-          Now</button>
-        <button onclick="clearCompare()"
-          class="px-3 py-1.5 rounded-xl bg-rose-500/80 text-white text-xs font-bold">Clear</button>
+    <!-- TAB 3: DIGITAL WARDROBE -->
+    <section class="tab-panel" id="tab-wardrobe">
+      <div class="two-col">
+        <div class="card">
+          <h3 class="serif">Add Clothes You Already Own</h3>
+          <p style="font-size:0.83rem;color:var(--muted);margin-top:4px;">Save your closet items once—Aether builds your daily weather-matched outfit every morning.</p>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px;">
+            <input type="text" id="wName" placeholder="e.g. White Linen Shirt" />
+            <select id="wSlot">
+              <option value="Top">Top / Kurti / Shirt / Panjabi</option>
+              <option value="Bottom">Bottom / Chino / Palazzo</option>
+              <option value="Layer">Layer / Jacket / Footwear</option>
+            </select>
+            <select id="wWeather">
+              <option value="Heatwave">Heatwave / Summer</option>
+              <option value="Monsoon">Monsoon / Rainy</option>
+              <option value="Mild">Mild / All-Weather</option>
+              <option value="Cool">Cool / Winter</option>
+            </select>
+            <button class="btn btn-gold" id="addClosetBtn">+ Add to Closet</button>
+          </div>
+          <div class="chip-list" id="closetItems" style="margin-top:14px;"></div>
+        </div>
+
+        <div class="card">
+          <h3 class="serif">Today's Closet Outfit Match</h3>
+          <div style="display:flex;gap:10px;margin-top:10px;flex-wrap:wrap;">
+            <select id="wOccasion">
+              <option value="Varsity / Office">Varsity / Office</option>
+              <option value="Eid / Festive">Eid / Festive</option>
+              <option value="Rainy Commute">Rainy Commute</option>
+              <option value="Date / Hangout">Date / Hangout</option>
+            </select>
+            <button class="btn btn-emerald" id="matchClosetBtn">✨ Match My Closet Today</button>
+          </div>
+          <div class="stylist-result" id="closetResult" style="margin-top:14px;">
+            Click "Match My Closet Today" to generate a look from your own wardrobe.
+          </div>
+        </div>
       </div>
-    </div>
+    </section>
 
-    <section id="productGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5"></section>
+    <!-- TAB 4: SELLER ONBOARDING (B2B) -->
+    <section class="tab-panel" id="tab-seller">
+      <div class="two-col">
+        <div class="card">
+          <h3 class="serif">List Your Boutique / F-Commerce Product</h3>
+          <p style="font-size:0.83rem;color:var(--muted);margin-top:4px;">Local BD boutiques & Facebook pages publish directly—zero scraping, verified local inventory.</p>
+          <form id="sellerForm" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px;">
+            <input type="text" id="sBrand" placeholder="Boutique / Page Name *" required />
+            <input type="text" id="sTitle" placeholder="Product Title *" required />
+            <select id="sCat">
+              <option value="Saree">Saree</option>
+              <option value="Salwar Kameez">Salwar Kameez</option>
+              <option value="Kurti">Kurti</option>
+              <option value="Panjabi">Panjabi</option>
+              <option value="Shirt">Shirt</option>
+              <option value="Polo">Polo</option>
+              <option value="T-Shirt">T-Shirt</option>
+              <option value="Blazer">Blazer</option>
+              <option value="Jacket">Jacket</option>
+              <option value="Cardigan">Cardigan</option>
+              <option value="Footwear">Footwear</option>
+              <option value="Bags & Totes">Bags & Totes</option>
+            </select>
+            <select id="sGender">
+              <option value="Women">Women</option>
+              <option value="Men">Men</option>
+              <option value="Kids">Kids</option>
+              <option value="Unisex">Unisex</option>
+            </select>
+            <input type="text" id="sFabric" placeholder="Fabric (e.g. Taant Cotton)" value="Pure Cotton" />
+            <input type="number" id="sPrice" placeholder="Discounted Price (BDT) *" min="150" required />
+            <input type="number" id="sDisc" placeholder="Discount % (e.g. 25)" value="20" min="0" max="60" />
+            <select id="sWeather">
+              <option value="Heatwave">Heatwave</option>
+              <option value="Monsoon">Monsoon</option>
+              <option value="Mild">Mild</option>
+              <option value="Cool">Cool</option>
+            </select>
+            <input type="text" id="sDistrict" placeholder="District (e.g. Dhaka)" value="Dhaka" />
+            <input type="url" id="sUrl" placeholder="Store / Page Order URL" />
+            <button type="submit" class="btn btn-gold" style="grid-column:1/-1;justify-content:center;">🚀 Publish Live to Aether Marketplace</button>
+          </form>
+          <div class="status-log" id="sellerLog" style="display:none;"></div>
+        </div>
 
-    <div id="loadMoreWrap" class="hidden text-center pt-2 pb-8">
-      <button onclick="loadMoreProducts()"
-        class="px-7 py-3 rounded-2xl bg-gradient-to-r from-rose-500 via-fuchsia-600 to-indigo-600 hover:opacity-95 text-white font-extrabold text-sm shadow-xl border border-white/30 transition">Load
-        More Outfits</button>
-    </div>
+        <div class="card">
+          <h3 class="serif">B2B & Banglalink Revenue Engine</h3>
+          <ul style="margin:12px 0 0 18px;font-size:0.85rem;color:var(--muted);display:flex;flex-direction:column;gap:8px;">
+            <li><b>Consumer Pro (৳1/day):</b> Carrier-billed via Banglalink AppLink Subscription (40% telco revenue share).</li>
+            <li><b>Weather-Triggered SMS Ads:</b> Boutiques pay ৳250–৳1,000 to send flash-deal SMS alerts when rain or heatwaves hit.</li>
+            <li><b>5% Marketplace Commission:</b> Tracked automatically on every checkout order via <code>POST /api/orders</code>.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: BANGLALINK APPLINK LIVE CONSOLE -->
+    <section class="tab-panel" id="tab-applink">
+      <div class="two-col">
+        <div class="card">
+          <h3 class="serif">1. AppLink OTP, Subscription & MT SMS</h3>
+          <p style="font-size:0.82rem;color:var(--muted);margin-top:4px;">Connected to Banglalink AppLink <b>APP_019281</b> (Daily Subscription ৳1.00).</p>
+          <div style="display:flex;flex-direction:column;gap:10px;margin-top:12px;">
+            <input type="text" id="blPhone" value="8801955272475" placeholder="Banglalink Number (e.g. 88019XXXXXXXX)" />
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn btn-gold" id="reqOtpBtn">1. Request OTP</button>
+              <input type="text" id="blOtp" placeholder="Enter OTP" style="width:120px;" />
+              <button class="btn btn-emerald" id="verOtpBtn">2. Verify & Activate Pro</button>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn" id="sendSmsBtn">📩 Send Flash Deal SMS</button>
+              <button class="btn" id="unsubBtn" style="color:var(--rose);">Unsubscribe (action: 0)</button>
+            </div>
+          </div>
+          <div class="status-log" id="applinkLog">Ready to test AppLink OTP, Subscription & MT SMS.</div>
+        </div>
+
+        <div class="card">
+          <h3 class="serif">2. 2-Way Offline MO SMS (Short Code 21213)</h3>
+          <p style="font-size:0.82rem;color:var(--muted);margin-top:4px;">Tests live webhook <code>POST /api/sms/receive</code> configured on AppLink (Keyword: <code>aether</code>).</p>
+          <div style="display:flex;flex-direction:column;gap:10px;margin-top:12px;">
+            <input type="text" id="moMsg" value="aether dhaka" placeholder="e.g. aether chattogram" />
+            <button class="btn btn-gold" id="testMoBtn">📡 Simulate Incoming 21213 SMS</button>
+          </div>
+          <div class="status-log" id="moLog">Send "aether [city]" to test offline SMS outfit + flash deal reply.</div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <div>© 2026 <b>Aether 3.5</b> · 25,200+ Cross-BD Hub · Team <b>Retro Reboot</b> (CUET) · Banglalink AppQuest 2.0</div>
+      <div>Live AppLink ID: <code>APP_019281</code> · Zero-Scraping Marketplace & Privacy Compliant</div>
+    </footer>
   </main>
 
-  <button onclick="toggleChat()"
-    class="chatbot-fab fixed bottom-5 right-5 z-50 w-16 h-16 rounded-full p-1.5 border-2 border-white/80 flex items-center justify-center overflow-hidden"
-    title="Chat with Aether AI Fashion Buddy">
-    <video src="/chatbot.mp4" autoplay loop muted playsinline
-      class="w-full h-full object-cover rounded-full mix-blend-multiply"></video>
-  </button>
+  <!-- FLOATING COMPARE BAR -->
+  <div id="compareBar" style="position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:80;display:none;align-items:center;gap:10px;padding:10px 18px;border-radius:999px;background:var(--card-solid);border:1.5px solid var(--gold);box-shadow:var(--shadow);">
+    <span id="compareLabel" style="font-size:0.85rem;font-weight:700;">0 selected</span>
+    <button class="btn btn-gold" onclick="openCompareModal()">⚖️ Compare Side-by-Side</button>
+    <button class="btn btn-ghost" onclick="state.compare=[];renderCompareBar();loadMarketplace();">Clear</button>
+  </div>
 
-  <div id="chatWindow"
-    class="hidden fixed bottom-24 right-5 z-50 w-[92vw] max-w-sm rounded-3xl overflow-hidden shadow-2xl border border-pink-300/60 bg-gradient-to-b from-rose-50 via-purple-50 to-indigo-50">
-    <div class="aether-navbar px-4 py-3 text-white flex items-center justify-between">
-      <div class="flex items-center gap-2.5">
-        <div class="w-9 h-9 rounded-full bg-white/90 overflow-hidden p-0.5">
-          <video src="/chatbot.mp4" autoplay loop muted playsinline
-            class="w-full h-full object-cover rounded-full mix-blend-multiply"></video>
+  <!-- COMPARE MODAL -->
+  <div class="modal-backdrop" id="compareModal">
+    <div class="modal-box" style="max-width:780px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h3 class="serif">⚖️ Side-by-Side Outfit Comparison</h3>
+        <button class="btn btn-ghost" onclick="closeModal('compareModal')">✕</button>
+      </div>
+      <div id="compareBody" style="margin-top:14px;overflow-x:auto;"></div>
+    </div>
+  </div>
+
+  <!-- SHOPPING BAG MODAL -->
+  <div class="modal-backdrop" id="bagModal">
+    <div class="modal-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h3 class="serif">🛍️ Your Aether Shopping Bag</h3>
+        <button class="btn btn-ghost" onclick="closeModal('bagModal')">✕</button>
+      </div>
+      <div id="bagItems" style="margin-top:12px;display:flex;flex-direction:column;gap:8px;"></div>
+      <div style="margin-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <input type="text" id="bagPromo" placeholder="Promo Code (e.g. AETHER-TAANT27)" />
+        <select id="bagPay">
+          <option value="Cash on Delivery">Cash on Delivery</option>
+          <option value="bKash / Nagad">bKash / Nagad</option>
+          <option value="Banglalink Carrier">Banglalink Carrier</option>
+        </select>
+      </div>
+      <button class="btn btn-emerald" id="checkoutBtn" style="width:100%;justify-content:center;margin-top:12px;">✅ Place Order</button>
+      <div class="status-log" id="bagLog" style="display:none;"></div>
+    </div>
+  </div>
+
+  <!-- PRO / OTP MODAL -->
+  <div class="modal-backdrop" id="proModal">
+    <div class="modal-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h3 class="serif">⚡ Aether Pro — ৳1/day (Banglalink)</h3>
+        <button class="btn btn-ghost" onclick="closeModal('proModal')">✕</button>
+      </div>
+      <p style="font-size:0.84rem;color:var(--muted);margin-top:6px;">Verify your Banglalink number via AppLink OTP to unlock Pro Flash Deals (22–31% off), Morning Commute SMS & Unlimited Closet Matching.</p>
+      <div style="display:flex;flex-direction:column;gap:10px;margin-top:14px;">
+        <input type="text" id="mPhone" value="8801955272475" placeholder="88019XXXXXXXX" />
+        <button class="btn btn-gold" id="mReqOtp">Send AppLink OTP</button>
+        <div style="display:flex;gap:8px;">
+          <input type="text" id="mOtp" placeholder="Enter OTP" style="flex:1;" />
+          <button class="btn btn-emerald" id="mVerOtp">Verify & Subscribe</button>
         </div>
-        <div>
-          <div class="font-extrabold text-sm leading-tight">Aether Fashion Buddy</div>
-          <div class="text-[11px] text-pink-100">Your BD style, size &amp; budget friend</div>
+        <div style="display:flex;gap:8px;margin-top:4px;padding-top:10px;border-top:1px solid var(--border);">
+          <button class="btn btn-gold" style="flex:1;justify-content:center;" onclick="setTestPro(true)">✅ Activate Pro (Test Mode)</button>
+          <button class="btn" style="flex:1;justify-content:center;color:var(--rose);" onclick="setTestPro(false)">❌ Cancel Pro</button>
         </div>
+        <div class="status-log" id="mLog">Enter your Banglalink number to begin, or use Test Mode buttons above while AppLink IP is being whitelisted.</div>
       </div>
-      <div class="flex items-center gap-1.5">
-        <button onclick="clearChat()"
-          class="px-2.5 py-1 rounded-lg bg-white/20 hover:bg-white/30 text-[11px] font-bold">Clear</button>
-        <button onclick="toggleChat()" class="px-2 py-1 rounded-lg hover:bg-white/20 text-sm font-bold">✕</button>
-      </div>
-    </div>
-
-    <div id="chatMessages" class="h-72 overflow-y-auto p-3.5 space-y-2.5 text-sm">
-      <div class="bg-white/95 border border-purple-200 rounded-2xl p-3 text-slate-800 shadow-sm">
-        Hey! I'm your Aether Fashion Buddy. Tell me your height, weight, chest, occasion, or budget (Bangla, Banglish or
-        English!) — I'll suggest the best BD outfits in a clean list!
-      </div>
-    </div>
-
-    <div class="px-3 pb-2 flex flex-wrap gap-1.5">
-      <button onclick="quickAsk('Suggest a wedding outfit under 3500 Tk')"
-        class="px-2.5 py-1 rounded-full bg-pink-100 hover:bg-pink-200 text-rose-800 text-[11px] font-bold">Wedding &lt;
-        ৳3,500</button>
-      <button onclick="quickAsk('What size and style fits my body profile?')"
-        class="px-2.5 py-1 rounded-full bg-purple-100 hover:bg-purple-200 text-purple-800 text-[11px] font-bold">Check
-        My Fit</button>
-      <button onclick="quickAsk('amar kalke biye, 3000 takar moddhe ki porbo?')"
-        class="px-2.5 py-1 rounded-full bg-indigo-100 hover:bg-indigo-200 text-indigo-800 text-[11px] font-bold">Biye
-        (Banglish)</button>
-    </div>
-
-    <form onsubmit="sendChat(event)" class="p-3 pt-1 flex items-center gap-2">
-      <input id="chatInput" type="text" placeholder="Ask in Bangla, Banglish or English..."
-        class="flex-1 px-3 py-2 rounded-xl bg-white border border-purple-200 text-sm focus:outline-none focus:ring-2 focus:ring-pink-400" />
-      <button type="submit"
-        class="px-4 py-2 rounded-xl bg-gradient-to-r from-rose-500 to-purple-600 text-white text-sm font-bold shadow">Send</button>
-    </form>
-  </div>
-
-  <div id="logoSpotlightModal" class="hidden fixed inset-0 z-50 bg-purple-950/85 flex items-center justify-center p-4"
-    onclick="closeLogoSpotlight()">
-    <div
-      class="bg-gradient-to-br from-rose-500 via-fuchsia-600 to-indigo-700 p-8 rounded-3xl shadow-2xl border-2 border-white/50 text-center text-white max-w-sm w-full">
-      <img src="/logo.png" alt="Aether Logo"
-        class="w-44 h-44 mx-auto rounded-3xl object-cover shadow-2xl border-4 border-white/80 mb-4" />
-      <h2 class="text-3xl font-black tracking-widest">AETHER</h2>
-      <p class="text-sm text-pink-100 mt-1">Bangladesh's Smart Cross-Brand Fashion Hub</p>
-      <p class="text-xs text-white/75 mt-3">Returning to Home... (click anywhere to close)</p>
     </div>
   </div>
 
-  <div id="otpModal" class="hidden fixed inset-0 z-50 bg-black/65 flex items-center justify-center p-4">
-    <div class="colorful-panel rounded-3xl p-6 max-w-sm w-full space-y-4">
-      <div class="flex justify-between items-center">
-        <h3 class="text-lg font-extrabold text-purple-950">Banglalink AppLink Pro</h3>
-        <button onclick="closeModal('otpModal')" class="font-bold text-purple-700">✕</button>
+  <!-- PRIVACY MODAL -->
+  <div class="modal-backdrop" id="privacyModal">
+    <div class="modal-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h3 class="serif">Privacy Policy & Brand IP Compliance</h3>
+        <button class="btn btn-ghost" onclick="closeModal('privacyModal')">✕</button>
       </div>
-      <p id="otpStatusText" class="text-xs text-purple-800">Enter the 6-digit OTP sent to your Banglalink number
-        (৳1.00/day subscription).</p>
-      <input id="otpCodeInput" type="text" placeholder="Enter 6-digit OTP"
-        class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-purple-200 text-sm font-bold tracking-widest text-center" />
-      <button onclick="verifyOtp()"
-        class="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-extrabold text-sm shadow">Verify
-        &amp; Activate Pro</button>
+      <div style="font-size:0.84rem;color:var(--muted);margin-top:10px;display:flex;flex-direction:column;gap:8px;">
+        <p><b>1. Project Showcase & Non-Infringement Clarification:</b> Aether is currently a <b>real-time university competition prototype</b> (Team <b>Retro Reboot</b>, CUET — Banglalink AppQuest 2.0). Top Bangladeshi brand names (Aarong, Yellow, Sailor, Cats Eye, Ecstasy, Infinity, Le Reve, Kay Kraft, Anjan's, Richman) and style/price comparisons are displayed strictly for <b>academic demonstration & live prototype evaluation</b>—NOT data stealing, scraping, or unauthorized commercial misrepresentation. All preview visuals are Aether's own studio-generated assets.</p>
+        <p><b>2. Zero Unauthorized Commercial Launch Guarantee:</b> Aether will <b>not launch commercially</b> or process real third-party brand orders without first obtaining formal written collaboration agreements, official database/API access, and explicit permission from each partner brand. Prior to any public commercial release, this Privacy Policy & Partner Registry will be updated with signed partner disclosures.</p>
+        <p><b>3. User Data & Banglalink AppLink Consent:</b> Phone numbers are used strictly for Banglalink AppLink OTP verification, ৳1/day Pro subscription management, and requested weather/deal SMS alerts. Unsubscribe anytime via <code>action: "0"</code> or texting <code>aether stop</code> to <code>21213</code>. Closet & wishlist data stay in your local browser.</p>
+      </div>
     </div>
   </div>
 
-  <div id="detailModal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
-    <div id="detailContent" class="colorful-panel rounded-3xl max-w-2xl w-full p-5 sm:p-6 max-h-[90vh] overflow-y-auto">
+  <!-- OUTFIT BUNDLE MODAL -->
+  <div class="modal-backdrop" id="bundleModal">
+    <div class="modal-box" style="max-width:680px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h3 class="serif">🪄 Smart Weather-Matched Outfit Bundle</h3>
+        <button class="btn btn-ghost" onclick="closeModal('bundleModal')">✕</button>
+      </div>
+      <div id="bundleBody" style="margin-top:12px;">Building your complete outfit...</div>
     </div>
   </div>
 
-  <div id="compareModal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
-    <div class="colorful-panel rounded-3xl max-w-4xl w-full p-5 sm:p-6 max-h-[90vh] overflow-y-auto space-y-4">
-      <div class="flex justify-between items-center">
-        <h3 class="text-lg font-extrabold text-purple-950">⚖️ Outfit Comparison</h3>
-        <button onclick="closeModal('compareModal')" class="font-bold text-purple-700 text-lg">✕</button>
-      </div>
-      <div id="compareVerdict"
-        class="hidden rounded-2xl bg-gradient-to-r from-purple-900 via-fuchsia-900 to-indigo-900 text-white px-4 py-3 text-xs sm:text-sm font-medium shadow">
-      </div>
-      <div id="compareContent" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
-    </div>
-  </div>
-
-  <div id="comboModal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
-    <div class="colorful-panel rounded-3xl max-w-xl w-full p-5 sm:p-6 max-h-[90vh] overflow-y-auto space-y-4">
-      <div class="flex justify-between items-center">
-        <h3 class="text-lg font-extrabold text-purple-950">🎁 Smart Budget Combo Builder</h3>
-        <button onclick="closeModal('comboModal')" class="font-bold text-purple-700 text-lg">✕</button>
-      </div>
-      <div class="flex gap-2">
-        <input id="comboBudgetInput" type="number" value="4000" placeholder="Total Budget (Tk)"
-          class="flex-1 px-3.5 py-2 rounded-xl bg-white border border-purple-200 text-sm font-bold" />
-        <button onclick="buildBudgetCombo()"
-          class="px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-bold text-sm">Build
-          Combo</button>
-      </div>
-      <div id="comboResults" class="space-y-3"></div>
-    </div>
-  </div>
-
-  <div id="savedModal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
-    <div class="colorful-panel rounded-3xl max-w-2xl w-full p-5 sm:p-6 max-h-[90vh] overflow-y-auto space-y-4">
-      <div class="flex justify-between items-center">
-        <h3 class="text-lg font-extrabold text-purple-950">❤️ Saved Lookbook</h3>
-        <button onclick="closeModal('savedModal')" class="font-bold text-purple-700 text-lg">✕</button>
-      </div>
-      <div id="savedContent" class="space-y-2.5"></div>
-    </div>
-  </div>
+  <div class="toast" id="toast"></div>
 
   <script>
-    let allProducts = [];
-    let filteredProducts = [];
-    let visibleLimit = 24;
-    let currentGender = 'Women';
-    let currentKidsSub = 'All';
-    let currentBrand = 'All';
-    let currentCategory = 'All';
-    let currentSort = 'featured';
-    let currentColour = 'All';
-    let compareIds = [];
-    let savedIds = JSON.parse(localStorage.getItem('aether_saved') || '[]');
-    let isProActive = localStorage.getItem('aether_pro') === 'true';
-    let chatHistory = [];
-    let currentOtpRef = '';
-    let logoTimer = null;
+    const state = {
+      lang: 'en',
+      city: 'dhaka',
+      proActive: false,
+      lastRefNo: '',
+      lastAiSpeech: '',
+      listings: [],
+      page: 1,
+      hasMore: false,
+      bag: [],
+      wishlist: JSON.parse(localStorage.getItem('aether_wish') || '[]'),
+      compare: [],
+      savedOnly: false,
+      lastBundle: [],
+      closet: JSON.parse(localStorage.getItem('aether_closet') || 'null') || [
+        { name: 'Ivory Taant Cotton Shirt', slot: 'Top', weatherTag: 'Heatwave' },
+        { name: 'Navy Tapered Chino', slot: 'Bottom', weatherTag: 'Mild' },
+        { name: 'Waterproof EVA Loafers', slot: 'Layer', weatherTag: 'Monsoon' }
+      ]
+    };
 
-    const BRANDS_LIST = ['All', 'Aarong', 'Yellow', 'Infinity', 'Sailor', 'Cats Eye', 'Ecstasy'];
-    const SORT_OPTIONS = [
-      { id: 'featured', label: 'Featured' },
-      { id: 'price-asc', label: 'Price: Low to High' },
-      { id: 'price-desc', label: 'Price: High to Low' },
-      { id: 'score', label: 'Best Value Score' }
-    ];
+    const i18n = {
+      en: {
+        tagline: 'Weather-Adaptive BD Style & Marketplace',
+        privacyBtn: 'Privacy & IP',
+        proBtn: 'Pro (৳1/day)',
+        tabMarket: 'Partner Marketplace',
+        tabStylist: 'AI Stylist & Pro ROI',
+        tabWardrobe: 'My Digital Wardrobe',
+        tabSeller: 'Sell on Aether (B2B)',
+        tabApplink: 'AppLink Live (21213)',
+        aiTitle: 'Instant AI Occasion & Budget Stylist',
+        styleMe: 'Style Me',
+        aiHint: 'Click "Style Me" for a climate-smart outfit + partner boutique match.',
+        whyProTitle: 'Why Aether Pro (৳1/day)?',
+        dirTitle: 'Official BD Brand Style Directory (Zero-Scraping Policy)',
+        dirBadge: 'Direct Official Store Links'
+      },
+      bn: {
+        tagline: 'আবহাওয়া-উপযোগী বাংলাদেশি ফ্যাশন ও মার্কেটপ্লেস',
+        privacyBtn: 'প্রাইভেসি ও নীতি',
+        proBtn: 'প্রো (৳১/দিন)',
+        tabMarket: 'পার্টনার মার্কেটপ্লেস',
+        tabStylist: 'এআই স্টাইলিস্ট ও প্রো',
+        tabWardrobe: 'ডিজিটাল ওয়ার্ডরোব',
+        tabSeller: 'Aether-এ বিক্রি করুন',
+        tabApplink: 'AppLink লাইভ (21213)',
+        aiTitle: 'তাৎক্ষণিক এআই অকেশন ও বাজেট স্টাইলিস্ট',
+        styleMe: 'আউটফিট সাজাও',
+        aiHint: 'আবহাওয়া ও বাজেট অনুযায়ী সাজেশন পেতে "আউটফিট সাজাও" চাপুন।',
+        whyProTitle: 'কেন Aether Pro (৳১/দিন) নেবেন?',
+        dirTitle: 'অফিশিয়াল ব্র্যান্ড স্টাইল ডিরেক্টরি (জিরো স্ক্র্যাপিং)',
+        dirBadge: 'অফিশিয়াল স্টোর লিংক'
+      }
+    };
 
-    function updateProUI() {
-      const badge = document.getElementById('tierBadge');
-      const btn = document.getElementById('proActionBtn');
-      const savedPhone = localStorage.getItem('aether_pro_phone');
-      if (savedPhone && !document.getElementById('phoneInput').value) {
-        document.getElementById('phoneInput').value = savedPhone;
-      }
-      if (isProActive) {
-        badge.textContent = '⭐ Pro Active';
-        badge.className = 'px-3 py-1.5 rounded-full text-xs font-extrabold bg-emerald-400 text-slate-950 shadow';
-        btn.textContent = 'Cancel Pro';
-        btn.className = 'px-4 py-1.5 rounded-2xl text-sm font-bold bg-rose-600 hover:bg-rose-500 text-white border border-white/40 shadow-md transition';
-      } else {
-        badge.textContent = 'Free Tier';
-        badge.className = 'px-3 py-1.5 rounded-full text-xs font-bold bg-purple-950/60 border border-pink-300/40 text-pink-100';
-        btn.textContent = 'Activate Pro (OTP)';
-        btn.className = 'px-4 py-1.5 rounded-2xl text-sm font-bold bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-slate-950 shadow-md transition';
-      }
+    function applyLang() {
+      const dict = i18n[state.lang];
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const k = el.getAttribute('data-i18n');
+        if (dict[k]) el.textContent = dict[k];
+      });
+      document.getElementById('langToggle').textContent = state.lang === 'en' ? 'বাংলা' : 'EN';
     }
 
-    function handleProAction() {
-      if (isProActive) cancelSubscription();
-      else requestOtp();
-    }
-
-    async function cancelSubscription() {
-      const phone = document.getElementById('phoneInput').value.trim() || localStorage.getItem('aether_pro_phone') || '';
-      if (!confirm('Cancel your Aether Pro subscription (Tk 1.00/day)?')) return;
-      let detail = 'Pro subscription cancelled. Returned to Free Tier.';
+    async function loadMarketplace(append = false) {
       try {
-        const res = await fetch('/api/subscription/unsubscribe', {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ phone })
-        });
-        if (res.ok) {
-          const data = await res.json();
-          if (data.statusDetail) detail = data.statusDetail;
-        }
-      } catch (e) { }
-      isProActive = false;
-      localStorage.removeItem('aether_pro');
-      updateProUI();
-      alert(detail);
-    }
+        if (!append) state.page = 1;
+        const gender = document.getElementById('genderFilter').value;
+        const category = document.getElementById('catFilter').value;
+        const brand = document.getElementById('brandFilter').value;
+        const sort = document.getElementById('sortFilter').value;
+        const maxBudget = document.getElementById('budgetFilter').value || 15000;
+        const q = document.getElementById('searchInput').value;
+        const tier = document.getElementById('tierFilter').value;
+        const idsParam = state.savedOnly ? (state.wishlist.length ? state.wishlist.join(',') : 'NONE') : '';
 
-    function quickSearch(term) {
-      document.getElementById('searchInput').value = term;
-      visibleLimit = 24;
-      applyFilters();
-    }
-
-    function matchesSearchQuery(p, q) {
-      if (!q) return true;
-      const title = (p.title || '').toLowerCase();
-      const cat = (p.category || '').toLowerCase();
-      const brand = (p.brand || '').toLowerCase();
-      const fab = (p.fabric || '').toLowerCase();
-      const col = (p.colour || '').toLowerCase();
-
-      // Exact category/intent disambiguation
-      if (q === 'shirt' || q === 'shirts') {
-        if (cat === 'shirt') return true;
-        return /\bshirts?\b/.test(title) && !/\b(t-shirt|tshirt|sweatshirt|polo)\b/.test(title);
-      }
-      if (q === 't-shirt' || q === 'tshirt' || q === 'tee') {
-        return cat === 't-shirt' || /\b(t-shirt|tshirt|tee)\b/.test(title);
-      }
-      if (q === 'polo') {
-        return cat === 'polo' || /\bpolo\b/.test(title);
-      }
-      if (q === 'sari' || q === 'saree' || q === 'sarees') {
-        return cat.includes('saree') || /\b(sari|saree)\b/.test(title);
-      }
-      if (q === 'men') {
-        return p.gender === 'Men';
-      }
-      if (q === 'women') {
-        return p.gender === 'Women';
-      }
-
-      const hay = `${title} ${brand} ${cat} ${fab} ${col}`;
-      const tokens = q.split(/\s+/).filter(Boolean);
-      return tokens.every(tok => {
-        const esc = tok.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-        return new RegExp(`\\b${esc}`, 'i').test(hay);
-      });
-    }
-
-    function formatChatHtml(text) {
-      return String(text || '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/\*\*(.*?)\*\*/g, '<b class="text-purple-950">$1</b>')
-        .replace(/\n/g, '<br>');
-    }
-
-    function toggleDropdown(menuId, event) {
-      event.stopPropagation();
-      ['brandMenu', 'categoryMenu', 'sortMenu'].forEach(id => {
-        if (id !== menuId) document.getElementById(id).classList.add('hidden');
-      });
-      document.getElementById(menuId).classList.toggle('hidden');
-    }
-
-    document.addEventListener('click', () => {
-      ['brandMenu', 'categoryMenu', 'sortMenu'].forEach(id => {
-        const el = document.getElementById(id);
-        if (el) el.classList.add('hidden');
-      });
-    });
-
-    function renderBrandMenu() {
-      document.getElementById('brandLabel').textContent = `🏷️ Brand: ${currentBrand}`;
-      document.getElementById('brandMenu').innerHTML = BRANDS_LIST.map(b => `
-        <button onclick="setBrand('${b}')" class="w-full text-left px-3.5 py-2 rounded-2xl text-xs font-bold text-white dropdown-item ${b === currentBrand ? 'dropdown-item-active' : ''}">${b === 'All' ? 'All Brands' : b}</button>
-      `).join('');
-    }
-
-    function renderSortMenu() {
-      const activeObj = SORT_OPTIONS.find(s => s.id === currentSort) || SORT_OPTIONS[0];
-      document.getElementById('sortLabel').textContent = `✨ Sort: ${activeObj.label}`;
-      document.getElementById('sortMenu').innerHTML = SORT_OPTIONS.map(s => `
-        <button onclick="setSort('${s.id}')" class="w-full text-left px-3.5 py-2 rounded-2xl text-xs font-bold text-white dropdown-item ${s.id === currentSort ? 'dropdown-item-active' : ''}">${s.label}</button>
-      `).join('');
-    }
-
-    function setBrand(b) { currentBrand = b; visibleLimit = 24; document.getElementById('brandMenu').classList.add('hidden'); renderBrandMenu(); applyFilters(); }
-    function setCategory(c) { currentCategory = c; visibleLimit = 24; document.getElementById('categoryMenu').classList.add('hidden'); applyFilters(); }
-    function setSort(s) { currentSort = s; document.getElementById('sortMenu').classList.add('hidden'); renderSortMenu(); applyFilters(); }
-
-    function getBrandThemeClass(brand) {
-      const b = (brand || '').toLowerCase();
-      if (b.includes('aarong')) return 'card-theme-aarong';
-      if (b.includes('yellow')) return 'card-theme-yellow';
-      if (b.includes('infinity')) return 'card-theme-infinity';
-      if (b.includes('sailor')) return 'card-theme-sailor';
-      if (b.includes('cats')) return 'card-theme-cats-eye';
-      if (b.includes('ecstasy')) return 'card-theme-ecstasy';
-      return 'card-theme-default';
-    }
-
-    function getBrandBadgeStyle(brand) {
-      const b = (brand || '').toLowerCase();
-      if (b.includes('aarong')) return 'bg-gradient-to-r from-orange-500 to-rose-500 text-white';
-      if (b.includes('yellow')) return 'bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950';
-      if (b.includes('infinity')) return 'bg-gradient-to-r from-indigo-500 to-purple-600 text-white';
-      if (b.includes('sailor')) return 'bg-gradient-to-r from-cyan-500 to-teal-600 text-white';
-      if (b.includes('cats')) return 'bg-gradient-to-r from-violet-500 to-fuchsia-600 text-white';
-      if (b.includes('ecstasy')) return 'bg-gradient-to-r from-pink-500 to-rose-600 text-white';
-      return 'bg-purple-600 text-white';
-    }
-
-    function getAccentBarGradient(brand) {
-      const b = (brand || '').toLowerCase();
-      if (b.includes('aarong')) return 'from-orange-500 via-rose-500 to-pink-500';
-      if (b.includes('yellow')) return 'from-amber-400 via-orange-400 to-rose-400';
-      if (b.includes('infinity')) return 'from-blue-500 via-indigo-500 to-purple-600';
-      if (b.includes('sailor')) return 'from-cyan-400 via-teal-500 to-indigo-500';
-      if (b.includes('cats')) return 'from-violet-500 via-purple-500 to-pink-500';
-      if (b.includes('ecstasy')) return 'from-pink-500 via-fuchsia-500 to-purple-600';
-      return 'from-pink-500 via-purple-500 to-indigo-500';
-    }
-
-    async function loadProducts() {
-      updateProUI(); updateTabStyles(); renderBrandMenu(); renderSortMenu(); updateColourPills(); updateFitRecommendation(); updateSavedBadge();
-      try {
-        const res = await fetch('/api/bd-products');
-        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const url = `/api/marketplace?city=${encodeURIComponent(state.city)}&tier=${encodeURIComponent(tier)}&brand=${encodeURIComponent(brand)}&sort=${encodeURIComponent(sort)}&ids=${encodeURIComponent(idsParam)}&gender=${encodeURIComponent(gender)}&category=${encodeURIComponent(category)}&maxBudget=${encodeURIComponent(maxBudget)}&q=${encodeURIComponent(q)}&page=${state.page}&limit=24`;
+        const res = await fetch(url);
         const data = await res.json();
-        allProducts = (Array.isArray(data) ? data : []).map((p, idx) => ({
-          ...p, id: String(p.id || idx + 1), title: p.title || p.name || 'Fashion Outfit', brand: p.brand || 'Yellow',
-          price: Number(p.price || 0), img: p.img || p.image || '', url: p.url || '#', category: p.category || 'Apparel',
-          fabric: p.fabric || 'Cotton', colour: p.colour || 'Multi', gender: p.gender || 'Unisex', kidType: p.kidType || '',
-          score: p.score || (9.2 + ((idx % 7) * 0.1))
-        }));
-        applyFilters();
-      } catch (err) {
-        document.getElementById('outfitsCount').textContent = '0 outfits found';
-        document.getElementById('productGrid').innerHTML = `<div class="col-span-full colorful-panel rounded-3xl p-8 text-center text-purple-950 font-bold">Could not load /api/bd-products. Make sure node server.js is running.</div>`;
-      }
-    }
+        state.hasMore = data.hasMore;
+        document.getElementById('loadMoreBtn').style.display = data.hasMore ? 'inline-flex' : 'none';
 
-    function setGender(g) { currentGender = g; currentCategory = 'All'; visibleLimit = 24; updateTabStyles(); applyFilters(); }
-    function setKidsSub(sub) { currentKidsSub = sub; visibleLimit = 24; updateTabStyles(); applyFilters(); }
-    function setColour(c) { currentColour = c; visibleLimit = 24; updateColourPills(); applyFilters(); }
+        const w = data.weather;
+        document.getElementById('headerTempPill').textContent = `${w.tempC}°C · ${w.name}`;
+        document.getElementById('weatherTag').textContent = `${w.tag} · ${w.source}`;
+        document.getElementById('weatherTitle').textContent = state.lang === 'bn' ? `${w.bn} লাইভ আবহাওয়া` : `${w.name} Climate Brief`;
+        document.getElementById('weatherMeta').textContent = `${w.tempC}°C (Feels ${w.feelsLike}°C) · Humidity ${w.humidity}% · Rain ${w.rainProb}%`;
+        document.getElementById('weatherAdvice').textContent = state.lang === 'bn' ? w.adviceBn : w.adviceEn;
 
-    function updateColourPills() {
-      ['All', 'Black', 'White', 'Blue', 'Red', 'Green'].forEach(c => {
-        const el = document.getElementById('col' + c);
-        if (!el) return;
-        el.className = c === currentColour
-          ? 'swatch-pill swatch-pill-active px-3.5 py-1.5 rounded-full text-xs font-extrabold text-white flex items-center gap-1.5'
-          : 'swatch-pill px-3.5 py-1.5 rounded-full text-xs font-bold text-white/90 flex items-center gap-1.5';
-      });
-    }
+        updateMetrics(data.metrics);
+        state.listings = append ? [...state.listings, ...data.listings] : data.listings;
+        document.getElementById('catalogCountLabel').textContent = `Showing ${state.listings.length.toLocaleString()} of ${data.filteredCount.toLocaleString()} matches (${data.totalCatalog.toLocaleString()}+ total BD collection)`;
 
-    function updateTabStyles() {
-      const tabs = { Women: 'tabWomen', Men: 'tabMen', Kids: 'tabKids', All: 'tabAll' };
-      Object.entries(tabs).forEach(([key, id]) => {
-        const el = document.getElementById(id);
-        if (!el) return;
-        el.className = key === currentGender
-          ? 'px-4 py-2 rounded-full text-sm font-extrabold bg-gradient-to-r from-orange-500 to-rose-600 text-white shadow-lg border border-white/40 transition'
-          : 'px-4 py-2 rounded-full text-sm font-bold bg-white/90 hover:bg-white text-purple-950 shadow transition';
-      });
-      const kidsSubWrap = document.getElementById('kidsSubTabs');
-      if (currentGender === 'Kids') {
-        kidsSubWrap.classList.remove('hidden');
-        ['All', 'Boys', 'Girls'].forEach(s => {
-          const btn = document.getElementById('kids' + s);
-          btn.className = s === currentKidsSub ? 'px-3 py-1 rounded-full text-xs font-extrabold bg-pink-500 text-white transition' : 'px-3 py-1 rounded-full text-xs font-bold text-pink-100 hover:bg-white/10 transition';
-        });
-      } else kidsSubWrap.classList.add('hidden');
-    }
-
-    function applyFilters() {
-      const q = document.getElementById('searchInput').value.trim().toLowerCase();
-      const colour = currentColour.toLowerCase();
-      const minP = parseFloat(document.getElementById('minPrice').value) || 0;
-      const maxP = parseFloat(document.getElementById('maxPrice').value) || Infinity;
-
-      let base = allProducts.filter(p => {
-        if (currentGender !== 'All') {
-          if (currentGender === 'Kids') {
-            if (p.gender !== 'Kids') return false;
-            if (currentKidsSub !== 'All' && p.kidType !== currentKidsSub) return false;
-          } else if (p.gender !== currentGender) return false;
-        }
-        if (currentBrand !== 'All' && p.brand.toLowerCase() !== currentBrand.toLowerCase()) return false;
-        if (colour !== 'all' && (p.colour || '').toLowerCase() !== colour) return false;
-        if (p.price < minP || p.price > maxP) return false;
-        if (!matchesSearchQuery(p, q)) return false;
-        return true;
-      });
-
-      populateCategoryMenu(base);
-      filteredProducts = base.filter(p => currentCategory === 'All' || p.category === currentCategory);
-      if (currentSort === 'price-asc') filteredProducts.sort((a, b) => a.price - b.price);
-      else if (currentSort === 'price-desc') filteredProducts.sort((a, b) => b.price - a.price);
-      else if (currentSort === 'score') filteredProducts.sort((a, b) => b.score - a.score);
-      renderProducts();
-    }
-
-    function populateCategoryMenu(items) {
-      const counts = {};
-      items.forEach(p => { const c = p.category || 'Apparel'; counts[c] = (counts[c] || 0) + 1; });
-      if (currentCategory !== 'All' && !counts[currentCategory]) currentCategory = 'All';
-      const activeCount = currentCategory === 'All' ? items.length : (counts[currentCategory] || 0);
-      document.getElementById('categoryLabel').textContent = `👗 Category: ${currentCategory} (${activeCount})`;
-      let html = `<button onclick="setCategory('All')" class="w-full text-left px-3.5 py-2 rounded-2xl text-xs font-bold text-white flex justify-between items-center dropdown-item ${currentCategory === 'All' ? 'dropdown-item-active' : ''}"><span>All Categories</span><span class="px-2 py-0.5 rounded-full bg-white/20 text-[10px]">${items.length}</span></button>`;
-      Object.keys(counts).sort().forEach(c => {
-        html += `<button onclick="setCategory('${c}')" class="w-full text-left px-3.5 py-2 rounded-2xl text-xs font-bold text-white flex justify-between items-center dropdown-item ${currentCategory === c ? 'dropdown-item-active' : ''}"><span>${c}</span><span class="px-2 py-0.5 rounded-full bg-white/20 text-[10px]">${counts[c]}</span></button>`;
-      });
-      document.getElementById('categoryMenu').innerHTML = html;
-    }
-
-    function renderProducts() {
-      const grid = document.getElementById('productGrid');
-      document.getElementById('outfitsCount').textContent = `${filteredProducts.length} outfits found`;
-      const bestPickEl = document.getElementById('bestBudgetPick');
-      if (filteredProducts.length > 0) {
-        const cheapest = [...filteredProducts].sort((a, b) => a.price - b.price)[0];
-        bestPickEl.textContent = `🏆 Best Budget Pick: ${cheapest.brand} — Tk ${cheapest.price}`;
-      } else bestPickEl.textContent = '';
-
-      const slice = filteredProducts.slice(0, visibleLimit);
-      const loadMoreWrap = document.getElementById('loadMoreWrap');
-      if (filteredProducts.length > visibleLimit) loadMoreWrap.classList.remove('hidden');
-      else loadMoreWrap.classList.add('hidden');
-
-      if (!slice.length) {
-        grid.innerHTML = `<div class="col-span-full colorful-panel rounded-3xl p-10 text-center text-purple-900 font-bold">No outfits match these filters. Try clicking Reset!</div>`;
-        return;
-      }
-
-      grid.innerHTML = slice.map(p => {
-        const isSaved = savedIds.includes(p.id);
-        const isCompared = compareIds.includes(p.id);
-        return `
-          <article class="dress-card ${getBrandThemeClass(p.brand)} rounded-3xl overflow-hidden shadow-lg flex flex-col cursor-pointer" onclick="openDetail('${p.id}')">
-            <div class="h-1.5 w-full bg-gradient-to-r ${getAccentBarGradient(p.brand)}"></div>
-            <div class="relative h-64 p-3 flex items-center justify-center overflow-hidden">
-              <span class="absolute top-3 left-3 z-10 px-2.5 py-1 rounded-full text-[11px] font-extrabold uppercase tracking-wide shadow ${getBrandBadgeStyle(p.brand)}">${p.brand}</span>
-              <button onclick="event.stopPropagation(); toggleCompare('${p.id}')" class="absolute top-3 right-3 z-10 px-2.5 py-1 rounded-full text-[11px] font-bold shadow transition ${isCompared ? 'bg-indigo-600 text-white' : 'bg-white/90 text-purple-900 hover:bg-white'}">${isCompared ? '✓ Added' : '+ Compare'}</button>
-              <img src="${p.img}" alt="${p.title}" loading="lazy" class="max-h-full max-w-full object-contain studio-img-blend rounded-xl" />
-              <span class="absolute bottom-2.5 left-3 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-purple-950/90 text-amber-300 shadow">★ ${Number(p.score || 9.4).toFixed(1)}/10</span>
+        document.getElementById('marketGrid').innerHTML = state.listings.map(item => {
+          const isTop = item.tier === 'Top Brand';
+          const locked = isTop && !state.proActive;
+          return `
+          <article class="product-card" style="${isTop ? 'border-color:rgba(245,158,11,0.45);' : ''}">
+            <div class="garment-stage">
+              <span class="match-badge">${item.weatherMatchScore}% Match</span>
+              ${item.discountPct ? `<span class="disc-badge">-${item.discountPct}%</span>` : ''}
+              ${isTop ? `<span style="position:absolute;bottom:8px;left:8px;z-index:2;background:rgba(15,23,42,0.88);color:#fbbf24;font-size:0.7rem;font-weight:700;padding:3px 9px;border-radius:999px;border:1px solid rgba(251,191,36,0.5);">👑 Top Brand Partner</span>` : ''}
+              <img src="${item.imageUrl || '/items/kurti.jpg'}" alt="${item.title}" style="filter:${item.hueCss || 'none'};" loading="lazy" />
             </div>
-            <div class="px-4 pb-4 pt-1 flex-1 flex flex-col justify-between">
-              <div>
-                <div class="text-[11px] font-bold text-purple-800/80 uppercase tracking-wide">${p.category} • ${p.fabric}</div>
-                <h3 class="text-sm font-extrabold text-slate-900 line-clamp-2 mt-0.5 leading-snug">${p.title}</h3>
+            <div class="product-body">
+              <div style="display:flex;justify-content:space-between;font-size:0.74rem;color:var(--muted);">
+                <span>${item.sellerName}</span>
+                <span>${item.gender} · ${item.district}</span>
               </div>
-              <div class="flex items-center justify-between gap-2 mt-3 pt-2.5 border-t border-purple-900/10">
-                <span class="text-base font-black text-purple-950">Tk ${Number(p.price).toLocaleString()}</span>
-                <div class="flex items-center gap-1.5">
-                  <button onclick="event.stopPropagation(); toggleSave('${p.id}')" class="w-8 h-8 rounded-full flex items-center justify-center shadow-sm transition ${isSaved ? 'bg-rose-500 text-white' : 'bg-white/85 text-rose-500 hover:bg-white'}">${isSaved ? '♥' : '♡'}</button>
-                  <a href="${p.url || '#'}" target="_blank" onclick="event.stopPropagation()" class="px-3 py-1.5 rounded-full text-xs font-extrabold bg-white/90 hover:bg-white text-indigo-700 shadow-sm transition">Store →</a>
-                </div>
+              <h4 style="font-size:0.96rem;">${item.title}</h4>
+              <div style="font-size:0.77rem;color:var(--muted);">
+                <b>Fabric:</b> ${item.fabric} (${item.breathability}%)<br/>
+                <b>Craft:</b> ${item.makingType}
+              </div>
+              <div style="font-size:0.74rem;color:var(--sky);">${item.priceReason}</div>
+              <div style="font-size:0.75rem;margin-top:2px;">
+                ${locked
+                  ? `<span style="color:var(--gold);cursor:pointer;" onclick="document.getElementById('proModal').classList.add('open')">🔒 Unlock Top Brand Order & Offer (Pro ৳1/day)</span>`
+                  : `<span style="color:var(--emerald);">🏷️ Code: <b>${item.flashDealCode}</b></span>`}
+              </div>
+              <div class="price-row">
+                <span class="price-now">৳${item.price.toLocaleString()}</span>
+                ${item.originalPrice > item.price ? `<span class="price-old">৳${item.originalPrice.toLocaleString()}</span>` : ''}
+                <button class="btn" style="margin-left:auto;padding:5px 7px;font-size:0.72rem;" onclick="compareSameAcrossShops('${item.specKey}')" title="Compare Same Cloth Across Shops">🔍 Shops</button>
+                <button class="btn" style="padding:5px 7px;font-size:0.74rem;" onclick="toggleCompare('${item.id}')" title="Manual Compare">${state.compare.includes(item.id) ? '⚖️✓' : '⚖️'}</button>
+                <button class="btn" style="padding:5px 7px;font-size:0.74rem;" onclick="alertPriceDrop('${item.id}')" title="Set Price-Drop SMS Alert">🔔</button>
+                <button class="btn" style="padding:5px 7px;font-size:0.74rem;" onclick="toggleWish('${item.id}')" title="Save Favorite">${state.wishlist.includes(item.id) ? '❤️' : '🤍'}</button>
+                ${locked
+                  ? `<button class="btn btn-gold" style="padding:5px 10px;font-size:0.75rem;" onclick="document.getElementById('proModal').classList.add('open')">🔓 Pro</button>`
+                  : `<button class="btn btn-gold" style="padding:5px 10px;font-size:0.75rem;" onclick="addToBag('${item.id}')">+ Bag</button>`}
               </div>
             </div>
           </article>
         `;
-      }).join('');
-    }
+        }).join('') || `<div class="card">No listings match this filter. <button class="btn btn-gold" style="margin-left:8px;" onclick="resetFilters()">Reset Filters</button></div>`;
 
-    function loadMoreProducts() { visibleLimit += 24; renderProducts(); }
-    function setBudget(min, max) { document.getElementById('minPrice').value = min; document.getElementById('maxPrice').value = max; applyFilters(); }
-    function resetFilters() {
-      document.getElementById('searchInput').value = ''; currentBrand = 'All'; currentCategory = 'All'; currentSort = 'featured'; currentColour = 'All';
-      renderBrandMenu(); renderSortMenu(); updateColourPills();
-      document.getElementById('minPrice').value = ''; document.getElementById('maxPrice').value = '';
-      visibleLimit = 24; applyFilters();
-    }
-    function toggleFitProfile() { document.getElementById('fitProfilePanel').classList.toggle('hidden'); }
-    function getComputedSize() {
-      const w = parseFloat(document.getElementById('fitWeight').value) || 60;
-      const body = document.getElementById('fitBody').value;
-      let size = w < 50 ? 'XS' : w < 58 ? 'S' : w < 68 ? 'M' : w < 78 ? 'L' : w < 88 ? 'XL' : 'XXL';
-      if (body === 'Plus' && size === 'M') size = 'L';
-      return size;
-    }
-    function updateFitRecommendation() {
-      const size = getComputedSize();
-      document.getElementById('recommendedSizeBadge').textContent = `Recommended Size: ${size}`;
-      const pill = document.getElementById('fitPillBadge'); pill.textContent = size; pill.classList.remove('hidden');
-    }
-    function findMyFitOutfits() {
-      const style = document.getElementById('fitStyle').value;
-      const size = getComputedSize();
-      const body = document.getElementById('fitBody').value;
-      document.getElementById('searchInput').value = style === 'All' || style === 'Casual' ? '' : (style === 'Ethnic' ? 'Kurti' : style === 'Winter' ? 'Jacket' : style);
-      applyFilters();
-      document.getElementById('fitSummaryText').innerHTML = `Showing outfits matched for <b>Size ${size} (${body})</b> &amp; <b>${style}</b> style!`;
-    }
-    function toggleSave(id) {
-      savedIds = savedIds.includes(id) ? savedIds.filter(x => x !== id) : [...savedIds, id];
-      localStorage.setItem('aether_saved', JSON.stringify(savedIds)); updateSavedBadge(); renderProducts();
-    }
-    function updateSavedBadge() { document.getElementById('savedCount').textContent = savedIds.length; }
-    function openSavedModal() {
-      const items = allProducts.filter(p => savedIds.includes(p.id));
-      document.getElementById('savedContent').innerHTML = items.length ? items.map(p => `
-        <div class="flex items-center justify-between gap-3 bg-white/90 p-3 rounded-2xl border border-purple-200">
-          <div class="flex items-center gap-3"><img src="${p.img}" class="w-14 h-14 object-contain rounded-xl bg-pink-50" /><div><div class="text-xs font-extrabold text-purple-700">${p.brand}</div><div class="text-sm font-bold text-slate-900">${p.title}</div><div class="text-xs font-extrabold text-rose-600">Tk ${p.price}</div></div></div>
-          <div class="flex items-center gap-2"><a href="${p.url || '#'}" target="_blank" class="px-3 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-bold">Store →</a><button onclick="toggleSave('${p.id}'); openSavedModal();" class="px-2.5 py-1.5 rounded-xl bg-rose-100 text-rose-700 text-xs font-bold">Remove</button></div>
-        </div>`).join('') : '<p class="text-sm text-purple-800 text-center py-6">No saved outfits yet. Tap ♡ on any card!</p>';
-      document.getElementById('savedModal').classList.remove('hidden');
-    }
-    function toggleCompare(id) {
-      if (compareIds.includes(id)) compareIds = compareIds.filter(x => x !== id);
-      else if (compareIds.length < 3) compareIds.push(id);
-      else alert('You can compare up to 3 outfits at a time.');
-      document.getElementById('compareCountText').textContent = `${compareIds.length}/3`;
-      document.getElementById('compareBar').classList.toggle('hidden', compareIds.length === 0);
-      renderProducts();
-    }
-    function clearCompare() { compareIds = []; document.getElementById('compareBar').classList.add('hidden'); renderProducts(); }
-    function getOutfitInsights(p, minPrice) {
-      const text = `${p.title || ''} ${p.fabric || ''} ${p.category || ''}`.toLowerCase();
-      const price = Number(p.price) || 0;
-      const diff = price - minPrice;
-
-      let craft = 'Classic Tailored Finish';
-      if (/jamdani|katan|zari|banarasi|bridal/.test(text)) craft = 'Heritage Weave & Zari Work';
-      else if (/embroider|karchupi|sequin|mirror/.test(text)) craft = 'Detailed Embroidery Work';
-      else if (/handloom|taant|block|batik/.test(text)) craft = 'Artisanal Handloom / Block';
-      else if (/print|floral|digital/.test(text)) craft = 'Signature Festive Print';
-
-      const fab = (p.fabric || 'Cotton').toLowerCase();
-      let fabricNote = 'Balanced everyday comfort & drape';
-      if (fab.includes('muslin')) fabricNote = 'Ultra-fine sheer heritage weave';
-      else if (fab.includes('linen')) fabricNote = 'Airy, moisture-wicking crisp drape';
-      else if (fab.includes('silk') || fab.includes('katan')) fabricNote = 'Rich glossy sheen for grand events';
-      else if (fab.includes('cotton') || fab.includes('taant')) fabricNote = 'Breathable & skin-friendly for BD weather';
-      else if (fab.includes('poplin')) fabricNote = 'Structured, wrinkle-resistant weave';
-
-      const isFestive = /festive|eid|bridal|silk|jamdani|katan|zari|embroider|saree|sari/.test(text);
-      const occasion = isFestive ? 'Eid, Wedding & Festive Events' : 'Office, Campus & Daily Wear';
-      const care = /silk|muslin|jamdani|katan|zari|embroider/.test(text) ? 'Dry Clean / Gentle Hand Wash' : 'Easy Machine / Home Wash';
-
-      const whyPrice = isFestive
-        ? `${craft} + ${p.fabric || 'premium'} textile increases artisan & finishing value.`
-        : `Value-focused ${p.fabric || 'cotton'} weave built for durable everyday wear.`;
-
-      const size = typeof getComputedSize === 'function' ? getComputedSize() : 'M';
-      const body = document.getElementById('fitBody') ? document.getElementById('fitBody').value : 'Regular';
-
-      return {
-        isBestValue: diff === 0,
-        diffText: diff === 0 ? 'Best Value Pick' : `+Tk ${diff.toLocaleString()} vs lowest`,
-        craft,
-        fabricNote,
-        occasion,
-        care,
-        whyPrice,
-        fitMatch: `Size ${size} (${body})`,
-        score: Number(p.score || 9.4).toFixed(1)
-      };
-    }
-
-    function openCompareModal() {
-      const items = allProducts.filter(p => compareIds.includes(p.id));
-      if (!items.length) return;
-      const prices = items.map(p => Number(p.price) || 0);
-      const minPrice = Math.min(...prices);
-      const maxPrice = Math.max(...prices);
-      const cheapest = items.find(p => (Number(p.price) || 0) === minPrice) || items[0];
-      const verdictEl = document.getElementById('compareVerdict');
-      if (items.length > 1 && maxPrice > minPrice) {
-        const cheapInfo = getOutfitInsights(cheapest, minPrice);
-        verdictEl.innerHTML = `💡 <b>Quick Verdict:</b> <b>${cheapest.brand}</b> saves you <b>Tk ${(maxPrice - minPrice).toLocaleString()}</b> with <b>${cheapInfo.craft}</b> (${cheapest.fabric}), while higher-priced picks add different weave/brand positioning.`;
-        verdictEl.classList.remove('hidden');
-      } else {
-        verdictEl.classList.add('hidden');
-      }
-
-      document.getElementById('compareContent').innerHTML = items.map(p => {
-        const info = getOutfitInsights(p, minPrice);
-        return `
-        <div class="${getBrandThemeClass(p.brand)} rounded-2xl p-4 space-y-2.5 flex flex-col justify-between">
-          <div class="space-y-2">
-            <img src="${p.img}" class="w-full h-44 object-contain studio-img-blend rounded-xl" />
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-xs font-extrabold uppercase text-purple-800">${p.brand}</span>
-              <span class="px-2 py-0.5 rounded-full text-[11px] font-extrabold ${info.isBestValue ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${info.diffText}</span>
+        document.getElementById('brandDirectory').innerHTML = data.brandDirectory.map(b => `
+          <div class="dir-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <strong>${b.brand}</strong>
+              <span style="font-size:0.73rem;color:var(--gold);">${b.priceRange}</span>
             </div>
-            <div class="text-sm font-extrabold text-slate-900 leading-snug">${p.title}</div>
-            <div class="flex items-center justify-between">
-              <span class="text-lg font-black text-rose-600">Tk ${Number(p.price).toLocaleString()}</span>
-              <span class="text-xs font-extrabold text-purple-800 bg-white/80 px-2 py-0.5 rounded-full">★ ${info.score}/10</span>
-            </div>
-            <div class="bg-white/85 rounded-xl p-2.5 border border-purple-200/80 space-y-1 text-xs text-slate-800">
-              <div><b>Category:</b> ${p.category} • <b>Fabric:</b> ${p.fabric}</div>
-              <div><b>Craft:</b> ${info.craft}</div>
-              <div><b>Fabric Feel:</b> ${info.fabricNote}</div>
-              <div><b>Occasion:</b> ${info.occasion}</div>
-              <div><b>Care:</b> ${info.care}</div>
-              <div><b>Your Fit:</b> <span class="text-indigo-700 font-bold">${info.fitMatch}</span></div>
-              <div class="mt-1.5 p-2 rounded-lg bg-purple-50 text-[11px] text-purple-950 leading-snug"><b>Why this price?</b> ${info.whyPrice}</div>
-            </div>
+            <div style="font-size:0.79rem;color:var(--muted);">${b.specialty}</div>
+            <div style="font-size:0.75rem;color:var(--emerald);">Best for: ${b.bestForWeather}</div>
+            <a href="${b.officialUrl}" target="_blank" rel="noopener" class="btn" style="margin-top:6px;justify-content:center;font-size:0.78rem;">Visit Official Store ↗</a>
           </div>
-          <a href="${p.url || '#'}" target="_blank" class="block text-center mt-2 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow">Visit ${p.brand} Store →</a>
-        </div>`;
-      }).join('');
-      document.getElementById('compareModal').classList.remove('hidden');
-    }
-    function openDetail(id) {
-      const p = allProducts.find(x => String(x.id) === String(id));
-      if (!p) return;
-      const size = getComputedSize(); const body = document.getElementById('fitBody').value;
-      document.getElementById('detailContent').innerHTML = `
-        <div class="flex justify-between items-start mb-3"><span class="px-3 py-1 rounded-full text-xs font-extrabold ${getBrandBadgeStyle(p.brand)}">${p.brand}</span><button onclick="closeModal('detailModal')" class="text-purple-800 font-bold text-lg">✕</button></div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
-          <div class="${getBrandThemeClass(p.brand)} rounded-2xl p-4 flex items-center justify-center"><img src="${p.img}" class="max-h-72 object-contain studio-img-blend" /></div>
-          <div class="space-y-3">
-            <div class="text-xs font-bold uppercase text-purple-700">${p.category} • ${p.fabric}</div>
-            <h2 class="text-xl font-extrabold text-slate-900">${p.title}</h2>
-            <div class="text-2xl font-black text-rose-600">Tk ${Number(p.price).toLocaleString()}</div>
-            <p class="text-xs text-purple-900">${p.desc || ''}</p>
-            <div class="p-3 rounded-2xl bg-white/90 border border-purple-200 text-xs text-purple-950 space-y-1">
-              <div class="font-extrabold text-purple-900">📏 BD Size &amp; Fit Advisor</div>
-              <div>Recommended for your profile (${body}): <b>Size ${size}</b>.</div>
-            </div>
-            <div class="flex flex-col gap-2 pt-2">
-              <button onclick="sendSmsAlert('${p.title.replace(/'/g, '')}', '${p.brand}', ${p.price})" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-extrabold text-sm shadow">📩 Send Price Alert via AppLink SMS</button>
-              <a href="${p.url || '#'}" target="_blank" class="w-full text-center py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-bold text-sm shadow">Visit ${p.brand} Store →</a>
-            </div>
-          </div>
-        </div>`;
-      document.getElementById('detailModal').classList.remove('hidden');
-    }
-    function openComboModal() { document.getElementById('comboModal').classList.remove('hidden'); buildBudgetCombo(); }
-    function buildBudgetCombo() {
-      const budget = parseFloat(document.getElementById('comboBudgetInput').value) || 4000;
-      const sorted = [...filteredProducts.filter(p => p.price <= budget)].sort((a, b) => a.price - b.price);
-      let picked = [], total = 0;
-      for (const item of sorted) if (picked.length < 3 && total + item.price <= budget) { picked.push(item); total += item.price; }
-      document.getElementById('comboResults').innerHTML = picked.length
-        ? `<div class="text-xs font-extrabold text-emerald-700">Total Combo Cost: Tk ${total.toLocaleString()} (Budget: Tk ${budget.toLocaleString()})</div>` + picked.map(p => `<div class="flex items-center justify-between gap-3 bg-white/90 p-3 rounded-2xl border border-purple-200"><div class="flex items-center gap-3"><img src="${p.img}" class="w-12 h-12 object-contain rounded-lg" /><div><div class="text-xs font-bold text-purple-700">${p.brand}</div><div class="text-sm font-bold text-slate-900">${p.title}</div></div></div><div class="text-sm font-black text-rose-600">Tk ${p.price}</div></div>`).join('')
-        : '<p class="text-sm text-rose-700">Try a slightly higher budget for a multi-item combo.</p>';
-    }
-    function handleLogoClick() {
-      resetFilters(); window.scrollTo({ top: 0, behavior: 'smooth' });
-      document.getElementById('logoSpotlightModal').classList.remove('hidden');
-      clearTimeout(logoTimer); logoTimer = setTimeout(closeLogoSpotlight, 5000);
-    }
-    function closeLogoSpotlight() { clearTimeout(logoTimer); document.getElementById('logoSpotlightModal').classList.add('hidden'); }
-    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
-
-    async function requestOtp() {
-      const phone = document.getElementById('phoneInput').value.trim();
-      if (!phone) return alert('Please enter your Banglalink number (e.g. 88019XXXXXXXX)');
-      try {
-        const res = await fetch('/api/otp/request', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone }) });
-        const data = await res.json(); currentOtpRef = data.referenceNo || '';
-        document.getElementById('otpStatusText').textContent = data.statusDetail || 'OTP sent! Enter code (use 123456 while pending approval).';
-        document.getElementById('otpModal').classList.remove('hidden');
-      } catch (e) { alert('Could not request OTP.'); }
-    }
-    async function verifyOtp() {
-      const otp = document.getElementById('otpCodeInput').value.trim();
-      const phone = document.getElementById('phoneInput').value.trim();
-      try {
-        const res = await fetch('/api/otp/verify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone, referenceNo: currentOtpRef, otp }) });
-        const data = await res.json();
-        if (data.statusCode === 'S1000') {
-          isProActive = true;
-          localStorage.setItem('aether_pro', 'true');
-          localStorage.setItem('aether_pro_phone', phone);
-          updateProUI();
-          closeModal('otpModal');
-          alert(data.statusDetail || 'Aether Pro activated via Banglalink AppLink!');
-        } else alert(data.statusDetail || 'Invalid OTP');
-      } catch (e) { alert('OTP verification failed.'); }
-    }
-    async function sendSmsAlert(name, brand, price) {
-      const phone = document.getElementById('phoneInput').value.trim();
-      if (!phone) return alert('Enter your Banglalink number in the top bar first!');
-      try {
-        const res = await fetch('/api/sms/send', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone, message: `Aether Alert: ${brand} - ${name} is Tk ${price}. Check Aether for deals!` }) });
-        const data = await res.json(); alert(data.statusDetail || 'SMS alert sent via Banglalink AppLink!');
-      } catch (e) { alert('SMS alert failed.'); }
-    }
-
-    function toggleChat() { document.getElementById('chatWindow').classList.toggle('hidden'); }
-    function clearChat() {
-      chatHistory = [];
-      document.getElementById('chatMessages').innerHTML = `<div class="bg-white/95 border border-purple-200 rounded-2xl p-3 text-slate-800 shadow-sm">Chat cleared! Ask me anything about BD fashion, your fit profile, or budget outfits (Bangla, Banglish or English).</div>`;
-    }
-    function quickAsk(text) { document.getElementById('chatInput').value = text; sendChat(new Event('submit')); }
-
-    async function sendChat(e) {
-      e.preventDefault();
-      const input = document.getElementById('chatInput');
-      const msg = input.value.trim();
-      if (!msg) return;
-      input.value = '';
-      const box = document.getElementById('chatMessages');
-      box.innerHTML += `<div class="ml-auto max-w-[85%] bg-gradient-to-r from-rose-500 to-purple-600 text-white rounded-2xl p-3 shadow-sm">${formatChatHtml(msg)}</div>`;
-      const typingId = 'aiTyping_' + Date.now();
-      box.innerHTML += `<div id="${typingId}" class="max-w-[85%] bg-white/95 border border-pink-300 rounded-2xl px-3.5 py-2.5 text-purple-800 shadow-sm flex items-center gap-2 text-xs font-bold"><span class="flex gap-1"><span class="w-2 h-2 rounded-full bg-rose-500 animate-bounce"></span><span class="w-2 h-2 rounded-full bg-purple-500 animate-bounce" style="animation-delay:0.15s"></span><span class="w-2 h-2 rounded-full bg-indigo-500 animate-bounce" style="animation-delay:0.3s"></span></span><span>Aether is thinking...</span></div>`;
-      box.scrollTop = box.scrollHeight;
-
-      const fitProfile = {
-        height: document.getElementById('fitHeight').value,
-        weight: document.getElementById('fitWeight').value,
-        body: document.getElementById('fitBody').value,
-        chest: document.getElementById('fitChest').value,
-        style: document.getElementById('fitStyle').value,
-        recommendedSize: getComputedSize()
-      };
-
-      try {
-        const res = await fetch('/api/dress-chat', {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ message: msg, gender: currentGender, context: `Browsing ${currentGender} outfits (${filteredProducts.length} shown)`, fitProfile, history: chatHistory })
-        });
-        const data = await res.json();
-        const reply = data.reply || 'Sorry, try asking again!';
-        chatHistory.push({ role: 'user', text: msg }, { role: 'model', text: reply });
-        document.getElementById(typingId)?.remove();
-
-        let picksHtml = '';
-        if (Array.isArray(data.picks) && data.picks.length) {
-          picksHtml = `<div class="mt-2.5 pt-2 border-t border-purple-100 space-y-1.5">` +
-            data.picks.map(pk => `
-              <button onclick="openDetail('${pk.id}')" class="w-full flex items-center gap-2.5 p-1.5 rounded-xl bg-gradient-to-r from-rose-50 to-purple-50 hover:from-pink-100 hover:to-purple-100 border border-pink-200 text-left transition">
-                <img src="${pk.img}" class="w-10 h-10 object-contain rounded-lg bg-white flex-shrink-0" />
-                <div class="min-w-0 flex-1">
-                  <div class="text-[10px] font-extrabold text-purple-700">${pk.brand}</div>
-                  <div class="text-xs font-bold text-slate-900 truncate">${pk.title}</div>
-                </div>
-                <span class="text-xs font-black text-rose-600 flex-shrink-0">Tk ${pk.price}</span>
-              </button>
-            `).join('') + `</div>`;
-        }
-
-        box.innerHTML += `<div class="max-w-[94%] bg-white/95 border border-purple-200 rounded-2xl p-3 text-slate-800 shadow-sm leading-relaxed">${formatChatHtml(reply)}${picksHtml}</div>`;
-        box.scrollTop = box.scrollHeight;
+        `).join('');
       } catch (err) {
-        document.getElementById(typingId)?.remove();
-        box.innerHTML += `<div class="bg-rose-100 text-rose-800 rounded-2xl p-2.5 text-xs">Connection error. Make sure server.js is running.</div>`;
+        document.getElementById('weatherTag').textContent = 'Retry';
+        document.getElementById('weatherAdvice').textContent = 'Could not connect to server.';
       }
     }
 
-    loadProducts();
+    function updateMetrics(m) {
+      if (!m) return;
+      document.getElementById('kpiSubs').textContent = m.proSubscribers;
+      document.getElementById('kpiSms').textContent = m.smsAlertsSent;
+      document.getElementById('kpiListings').textContent = m.partnerListings;
+      const totalProfit = (m.b2bCampaignRevenueTk || 0) + (m.commissionProfitTk || 0);
+      document.getElementById('kpiB2b').textContent = `৳${totalProfit.toLocaleString()}`;
+    }
+
+    window.quickFilter = (tag, cat) => {
+      document.getElementById('searchInput').value = '';
+      document.getElementById('genderFilter').value = 'All';
+      document.getElementById('catFilter').value = cat;
+      loadMarketplace();
+    };
+
+    window.resetFilters = () => {
+      document.getElementById('searchInput').value = '';
+      document.getElementById('tierFilter').value = 'All';
+      document.getElementById('brandFilter').value = 'All';
+      document.getElementById('genderFilter').value = 'All';
+      document.getElementById('catFilter').value = 'All';
+      document.getElementById('sortFilter').value = 'match';
+      document.getElementById('budgetFilter').value = 9000;
+      state.savedOnly = false;
+      document.getElementById('savedOnlyBtn').style.borderColor = 'var(--border)';
+      loadMarketplace();
+    };
+    document.getElementById('resetFilterBtn').onclick = resetFilters;
+    document.getElementById('savedOnlyBtn').onclick = () => {
+      state.savedOnly = !state.savedOnly;
+      document.getElementById('savedOnlyBtn').style.borderColor = state.savedOnly ? 'var(--gold)' : 'var(--border)';
+      loadMarketplace(false);
+    };
+    window.setTestPro = (active) => {
+      state.proActive = active;
+      document.getElementById('demoProToggle').textContent = active ? '👑 Pro Active ✓' : '👑 Preview Pro';
+      document.getElementById('proStatusBadge').textContent = active ? '⚡ Pro Active' : 'Free Tier';
+      document.getElementById('proStatusBadge').style.color = active ? 'var(--emerald)' : 'var(--muted)';
+      document.getElementById('mLog').textContent = active
+        ? '✅ Pro Activated (Test Mode)! All Top Brand catalogs, flash codes & checkout are now unlocked.'
+        : '❌ Pro Cancelled. Back to Free Tier (Local Boutiques only).';
+      loadMarketplace();
+    };
+    document.getElementById('demoProToggle').onclick = () => setTestPro(!state.proActive);
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.style.display = 'block';
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => { t.style.display = 'none'; }, 3200);
+    }
+
+    window.toggleWish = (id) => {
+      const i = state.wishlist.indexOf(id);
+      if (i >= 0) { state.wishlist.splice(i, 1); showToast('Removed from Saved Favorites'); }
+      else { state.wishlist.push(id); showToast('❤️ Saved to Favorites!'); }
+      localStorage.setItem('aether_wish', JSON.stringify(state.wishlist));
+      document.getElementById('wishCount').textContent = state.wishlist.length;
+      loadMarketplace();
+    };
+
+    window.alertPriceDrop = async (id) => {
+      const item = state.listings.find(x => x.id === id);
+      if (!item) return;
+      const phone = document.getElementById('blPhone')?.value || '8801955272475';
+      await fetch('/api/sms/send', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          phone,
+          message: `Aether Alert: ${item.title} (${item.sellerName}) is now Tk${item.price} (${item.discountPct}% OFF). Code: ${item.flashDealCode}`
+        })
+      }).catch(() => {});
+      showToast(`🔔 Banglalink SMS alert queued for ${item.title}!`);
+    };
+
+    window.buildOutfitBundle = async () => {
+      document.getElementById('bundleModal').classList.add('open');
+      document.getElementById('bundleBody').innerHTML = 'Curating your weather-matched full outfit...';
+      const gender = document.getElementById('genderFilter').value || 'Women';
+      const budget = document.getElementById('budgetFilter').value || 6000;
+      const r = await fetch('/api/bundle/build', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ city: state.city, gender: gender === 'All' ? 'Women' : gender, budget })
+      });
+      const d = await r.json();
+      state.lastBundle = d.items || [];
+      document.getElementById('bundleBody').innerHTML = `
+        <div style="font-size:0.84rem;color:var(--muted);margin-bottom:10px;">
+          Curated for <b>${d.weather.name} (${d.weather.tempC}°C · ${d.weather.tag})</b> · <b>5% Extra Bundle Savings</b>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:10px;">
+          ${state.lastBundle.map(x => `
+            <div style="background:var(--bg-soft);border:1px solid var(--border);border-radius:12px;padding:10px;">
+              <img src="${x.imageUrl}" style="width:100%;height:110px;object-fit:cover;border-radius:8px;filter:${x.hueCss || 'none'};" />
+              <div style="font-size:0.72rem;color:var(--muted);margin-top:6px;">${x.sellerName} · ${x.category}</div>
+              <div style="font-size:0.84rem;font-weight:700;">${x.title}</div>
+              <div style="font-size:0.86rem;font-weight:700;color:var(--gold);margin-top:4px;">৳${x.price.toLocaleString()}</div>
+            </div>
+          `).join('')}
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:14px;padding-top:12px;border-top:1px solid var(--border);flex-wrap:wrap;gap:10px;">
+          <div>
+            <span style="color:var(--muted);text-decoration:line-through;">৳${d.subtotal.toLocaleString()}</span>
+            <strong style="color:var(--gold);font-size:1.2rem;margin-left:8px;">৳${d.bundleTotal.toLocaleString()}</strong>
+            <span style="color:var(--emerald);font-size:0.8rem;margin-left:6px;">(Save ৳${d.bundleDiscount})</span>
+          </div>
+          <button class="btn btn-emerald" onclick="addBundleToBag()">🛍️ Add Entire Bundle to Bag</button>
+        </div>`;
+    };
+
+    window.addBundleToBag = () => {
+      state.lastBundle.forEach(item => {
+        const ex = state.bag.find(x => x.id === item.id);
+        if (ex) ex.qty += 1;
+        else state.bag.push({ ...item, qty: 1 });
+      });
+      renderBag();
+      closeModal('bundleModal');
+      showToast(`🛍️ Added ${state.lastBundle.length}-piece outfit bundle to your Bag!`);
+    };
+
+    window.toggleCompare = (id) => {
+      const i = state.compare.indexOf(id);
+      if (i >= 0) state.compare.splice(i, 1);
+      else if (state.compare.length < 3) state.compare.push(id);
+      else { state.compare.shift(); state.compare.push(id); }
+      renderCompareBar();
+      loadMarketplace();
+    };
+
+    function renderCompareBar() {
+      const bar = document.getElementById('compareBar');
+      if (!state.compare.length) { bar.style.display = 'none'; return; }
+      bar.style.display = 'flex';
+      document.getElementById('compareLabel').textContent = `${state.compare.length}/3 outfits selected`;
+    }
+
+    window.openCompareModal = () => {
+      const picked = state.compare.map(id => state.listings.find(x => x.id === id)).filter(Boolean);
+      if (picked.length < 2) return alert('Select at least 2 outfits to compare!');
+      const bestScore = Math.max(...picked.map(x => x.weatherMatchScore));
+      const rows = [
+        ['Outfit', picked.map(x => `<img src="${x.imageUrl}" style="width:120px;height:90px;object-fit:cover;border-radius:8px;"/><div style="font-weight:700;margin-top:4px;">${x.title}</div>`)],
+        ['Boutique', picked.map(x => `${x.sellerName} (${x.district})`)],
+        ['Price', picked.map(x => `<b style="color:var(--gold);">৳${x.price}</b> <small style="color:var(--emerald);">(-${x.discountPct}%)</small>`)],
+        ['Tier', picked.map(x => x.tier === 'Top Brand' ? '👑 Top Brand' : '🏪 Local Boutique')],
+        ['Fabric', picked.map(x => x.fabric)],
+        ['Making / Craft', picked.map(x => x.makingType)],
+        ['Why This Price?', picked.map(x => x.priceReason)],
+        ['Breathability', picked.map(x => `${x.breathability}%`)],
+        ['Weather Match', picked.map(x => `${x.weatherMatchScore}% ${x.weatherMatchScore === bestScore ? '🏆 Best' : ''}`)],
+        ['Occasion', picked.map(x => x.occasion)],
+        ['Action', picked.map(x => `<button class="btn btn-gold" onclick="addToBag('${x.id}');closeModal('compareModal')">+ Add to Bag</button>`)]
+      ];
+      document.getElementById('compareBody').innerHTML = `
+        <table style="width:100%;border-collapse:collapse;font-size:0.84rem;">
+          ${rows.map(([lbl, vals]) => `
+            <tr style="border-bottom:1px solid var(--border);">
+              <th style="text-align:left;padding:10px 8px;color:var(--muted);width:120px;">${lbl}</th>
+              ${vals.map(v => `<td style="padding:10px 8px;vertical-align:top;">${v}</td>`).join('')}
+            </tr>
+          `).join('')}
+        </table>`;
+      document.getElementById('compareModal').classList.add('open');
+    };
+
+    window.addToBag = (id) => {
+      const item = state.listings.find(x => x.id === id);
+      if (!item) return;
+      const existing = state.bag.find(x => x.id === id);
+      if (existing) existing.qty += 1;
+      else state.bag.push({ ...item, qty: 1 });
+      renderBag();
+    };
+
+    function renderBag() {
+      const count = state.bag.reduce((s, x) => s + x.qty, 0);
+      document.getElementById('bagCount').textContent = count;
+      const wrap = document.getElementById('bagItems');
+      if (!state.bag.length) {
+        wrap.innerHTML = '<div style="color:var(--muted);font-size:0.85rem;">Your bag is empty. Add any outfit from the Marketplace!</div>';
+        return;
+      }
+      const total = state.bag.reduce((s, x) => s + x.price * x.qty, 0);
+      wrap.innerHTML = state.bag.map((x, idx) => `
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-radius:10px;background:var(--bg-soft);border:1px solid var(--border);">
+          <div><b>${x.title}</b><div style="font-size:0.75rem;color:var(--muted);">৳${x.price} × ${x.qty} · ${x.sellerName}</div></div>
+          <button class="btn btn-ghost" onclick="state.bag.splice(${idx},1);renderBag()">🗑️</button>
+        </div>
+      `).join('') + `<div style="text-align:right;font-weight:700;color:var(--gold);margin-top:4px;">Subtotal: ৳${total.toLocaleString()}</div>`;
+    }
+
+    document.getElementById('bagBtn').onclick = () => { renderBag(); document.getElementById('bagModal').classList.add('open'); };
+    document.getElementById('checkoutBtn').onclick = async () => {
+      const log = document.getElementById('bagLog');
+      log.style.display = 'block';
+      log.textContent = 'Confirming order...';
+      const r = await fetch('/api/orders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          items: state.bag,
+          district: state.city,
+          promoCode: document.getElementById('bagPromo').value,
+          paymentMethod: document.getElementById('bagPay').value
+        })
+      });
+      const d = await r.json();
+      if (d.order) {
+        state.bag = [];
+        renderBag();
+        updateMetrics(d.metrics);
+        log.textContent = `✅ Order ${d.order.orderId} confirmed! Total: ৳${d.order.total} (5% Aether Commission: ৳${d.order.commission}).`;
+      } else {
+        log.textContent = d.error || 'Could not place order.';
+      }
+    };
+
+    // AI Stylist
+    document.getElementById('runAiBtn').addEventListener('click', async () => {
+      const out = document.getElementById('stylistResult');
+      out.innerHTML = 'Styling for live Bangladesh weather...';
+      const r = await fetch('/api/stylist', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          city: state.city,
+          occasion: document.getElementById('aiOccasion').value,
+          gender: document.getElementById('aiGender').value,
+          budget: document.getElementById('aiBudget').value,
+          lang: state.lang,
+          query: document.getElementById('aiNotes').value
+        })
+      });
+      const d = await r.json();
+      const rec = d.recommendation;
+      state.lastAiSpeech = `${rec.outfitTitle}. Top: ${rec.topPick}. Bottom: ${rec.bottomPick}. Footwear: ${rec.footwear}. ${rec.fabricReason}`;
+      out.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <strong style="color:var(--gold);">${rec.outfitTitle}</strong>
+          <span style="font-size:0.72rem;color:var(--muted);">${rec.provider}</span>
+        </div>
+        <div style="font-size:0.84rem;margin-top:6px;">
+          <b>Top:</b> ${rec.topPick} · <b>Bottom:</b> ${rec.bottomPick} · <b>Footwear:</b> ${rec.footwear}
+        </div>
+        <div style="font-size:0.82rem;color:var(--muted);margin-top:4px;">${rec.fabricReason}</div>
+        <div style="font-size:0.8rem;color:var(--emerald);margin-top:4px;">💡 ${rec.proTip}</div>
+      `;
+    });
+
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    document.getElementById('micAiBtn').onclick = () => {
+      if (!SpeechRec) return alert('Voice input works in Chrome / Edge.');
+      const rec = new SpeechRec();
+      rec.lang = state.lang === 'bn' ? 'bn-BD' : 'en-US';
+      rec.onresult = (e) => {
+        document.getElementById('aiNotes').value = e.results[0][0].transcript;
+        document.getElementById('runAiBtn').click();
+      };
+      rec.start();
+    };
+    document.getElementById('speakAiBtn').onclick = () => {
+      if (!state.lastAiSpeech || !window.speechSynthesis) return;
+      const u = new SpeechSynthesisUtterance(state.lastAiSpeech);
+      u.lang = state.lang === 'bn' ? 'bn-BD' : 'en-US';
+      speechSynthesis.cancel();
+      speechSynthesis.speak(u);
+    };
+
+    // Closet
+    function renderCloset() {
+      localStorage.setItem('aether_closet', JSON.stringify(state.closet));
+      document.getElementById('closetItems').innerHTML = state.closet.map((c, idx) => `
+        <span class="chip">${c.name} <small style="color:var(--muted);">(${c.slot})</small> <b onclick="removeCloset(${idx})" style="color:var(--rose);margin-left:4px;">×</b></span>
+      `).join('');
+    }
+    window.removeCloset = (idx) => { state.closet.splice(idx, 1); renderCloset(); };
+    document.getElementById('addClosetBtn').onclick = () => {
+      const name = document.getElementById('wName').value.trim();
+      if (!name) return;
+      state.closet.push({ name, slot: document.getElementById('wSlot').value, weatherTag: document.getElementById('wWeather').value });
+      document.getElementById('wName').value = '';
+      renderCloset();
+    };
+    document.getElementById('matchClosetBtn').onclick = async () => {
+      const r = await fetch('/api/wardrobe/match', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ city: state.city, occasion: document.getElementById('wOccasion').value, items: state.closet })
+      });
+      const d = await r.json();
+      document.getElementById('closetResult').innerHTML = `
+        <strong style="color:var(--emerald);">${d.outfit.summary}</strong>
+        <div style="font-size:0.82rem;color:var(--muted);margin-top:8px;">
+          Suggested Partner Upgrade: <b>${d.suggestedUpgrade.title}</b> (৳${d.suggestedUpgrade.price}, Code: <code>${d.suggestedUpgrade.flashDealCode}</code>)
+        </div>`;
+    };
+
+    // Seller Form
+    document.getElementById('sellerForm').onsubmit = async (e) => {
+      e.preventDefault();
+      const log = document.getElementById('sellerLog');
+      log.style.display = 'block';
+      log.textContent = 'Publishing listing...';
+      const r = await fetch('/api/marketplace/listings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          sellerName: document.getElementById('sBrand').value,
+          title: document.getElementById('sTitle').value,
+          category: document.getElementById('sCat').value,
+          gender: document.getElementById('sGender').value,
+          fabric: document.getElementById('sFabric').value,
+          price: document.getElementById('sPrice').value,
+          discountPct: document.getElementById('sDisc').value,
+          weatherTag: document.getElementById('sWeather').value,
+          district: document.getElementById('sDistrict').value,
+          orderUrl: document.getElementById('sUrl').value
+        })
+      });
+      const d = await r.json();
+      log.textContent = `✅ Published "${d.listing.title}" (ID: ${d.listing.id})! Check Partner Marketplace tab.`;
+      e.target.reset();
+      loadMarketplace();
+    };
+
+    // AppLink Flows
+    async function loadStatus() {
+      const r = await fetch('/api/applink/status');
+      const d = await r.json();
+      document.getElementById('applinkModePill').textContent = `AppLink ${d.appId}: ${d.mode}`;
+      updateMetrics(d.metrics);
+    }
+    async function requestOtp(phone, logEl) {
+      logEl.textContent = 'Requesting AppLink OTP...';
+      const r = await fetch('/api/otp/request', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone })
+      });
+      const d = await r.json();
+      if (d.referenceNo) state.lastRefNo = d.referenceNo;
+      logEl.textContent = JSON.stringify(d, null, 2);
+    }
+    async function verifyOtp(phone, otp, logEl) {
+      logEl.textContent = 'Verifying OTP & activating Pro (৳1/day)...';
+      const r = await fetch('/api/otp/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone, otp, referenceNo: state.lastRefNo })
+      });
+      const d = await r.json();
+      if (d.proActive) {
+        state.proActive = true;
+        document.getElementById('proStatusBadge').textContent = '⚡ Pro Active';
+        document.getElementById('proStatusBadge').style.color = 'var(--emerald)';
+        loadMarketplace();
+      }
+      updateMetrics(d.metrics);
+      logEl.textContent = JSON.stringify(d, null, 2);
+    }
+    document.getElementById('reqOtpBtn').onclick = () => requestOtp(document.getElementById('blPhone').value, document.getElementById('applinkLog'));
+    document.getElementById('verOtpBtn').onclick = () => verifyOtp(document.getElementById('blPhone').value, document.getElementById('blOtp').value, document.getElementById('applinkLog'));
+    document.getElementById('mReqOtp').onclick = () => requestOtp(document.getElementById('mPhone').value, document.getElementById('mLog'));
+    document.getElementById('mVerOtp').onclick = () => verifyOtp(document.getElementById('mPhone').value, document.getElementById('mOtp').value, document.getElementById('mLog'));
+    document.getElementById('sendSmsBtn').onclick = async () => {
+      const r = await fetch('/api/sms/send', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone: document.getElementById('blPhone').value }) });
+      const d = await r.json();
+      updateMetrics(d.metrics);
+      document.getElementById('applinkLog').textContent = JSON.stringify(d, null, 2);
+    };
+    document.getElementById('unsubBtn').onclick = async () => {
+      const r = await fetch('/api/subscription/unsubscribe', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone: document.getElementById('blPhone').value }) });
+      const d = await r.json();
+      state.proActive = false;
+      document.getElementById('proStatusBadge').textContent = 'Free Tier';
+      updateMetrics(d.metrics);
+      document.getElementById('applinkLog').textContent = JSON.stringify(d, null, 2);
+    };
+    document.getElementById('testMoBtn').onclick = async () => {
+      const r = await fetch('/api/sms/receive', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message: document.getElementById('moMsg').value, sourceAddress: document.getElementById('blPhone').value }) });
+      const d = await r.json();
+      updateMetrics(d.metrics);
+      document.getElementById('moLog').textContent = JSON.stringify(d, null, 2);
+    };
+
+    // Tabs & Controls
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(`tab-${btn.dataset.tab}`).classList.add('active');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+    });
+
+    document.getElementById('citySelect').addEventListener('change', (e) => { state.city = e.target.value; loadMarketplace(); });
+    ['tierFilter', 'brandFilter', 'genderFilter', 'catFilter', 'sortFilter', 'budgetFilter', 'searchInput'].forEach(id => {
+      document.getElementById(id).addEventListener('input', () => loadMarketplace(false));
+    });
+    document.getElementById('langToggle').onclick = () => { state.lang = state.lang === 'en' ? 'bn' : 'en'; applyLang(); loadMarketplace(); };
+    document.getElementById('themeToggle').onclick = () => {
+      const html = document.documentElement;
+      const next = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      html.setAttribute('data-theme', next);
+      document.getElementById('themeToggle').textContent = next === 'dark' ? '☀️ Light' : '🌙 Dark';
+    };
+    window.closeModal = (id) => document.getElementById(id).classList.remove('open');
+    document.getElementById('proBtn').onclick = () => document.getElementById('proModal').classList.add('open');
+    document.getElementById('privacyBtn').onclick = () => document.getElementById('privacyModal').classList.add('open');
+
+
+    window.loadMore = () => {
+      if (!state.hasMore) return;
+      state.page += 1;
+      loadMarketplace(true);
+    };
+
+    window.compareSameAcrossShops = async (specKey) => {
+      const r = await fetch(`/api/marketplace/compare-shops?specKey=${encodeURIComponent(specKey)}`);
+      const d = await r.json();
+      const picked = d.matches || [];
+      if (picked.length < 2) return alert('Not enough shop listings for this style.');
+      const minPrice = Math.min(...picked.map(x => x.price));
+      const rows = [
+        ['Shop / Brand', picked.map(x => `<b>${x.sellerName}</b> <small>(${x.tier === 'Top Brand' ? '👑 Top Brand' : '🏪 Local'})</small>`)],
+        ['Outfit', picked.map(x => `<img src="${x.imageUrl}" style="width:110px;height:85px;object-fit:cover;border-radius:8px;filter:${x.hueCss || 'none'};"/><div style="font-weight:700;margin-top:4px;">${x.title}</div>`)],
+        ['Price', picked.map(x => `<b style="color:var(--gold);">৳${x.price}</b> ${x.price === minPrice ? '🏆 Lowest' : ''} <small style="color:var(--emerald);">(-${x.discountPct}%)</small>`)],
+        ['Fabric', picked.map(x => x.fabric)],
+        ['Making / Craft', picked.map(x => x.makingType)],
+        ['Why This Price?', picked.map(x => x.priceReason)],
+        ['Breathability', picked.map(x => `${x.breathability}%`)]
+      ];
+      document.getElementById('compareBody').innerHTML = `
+        <table style="width:100%;border-collapse:collapse;font-size:0.84rem;">
+          ${rows.map(([lbl, vals]) => `
+            <tr style="border-bottom:1px solid var(--border);">
+              <th style="text-align:left;padding:10px 8px;color:var(--muted);width:120px;">${lbl}</th>
+              ${vals.map(v => `<td style="padding:10px 8px;vertical-align:top;">${v}</td>`).join('')}
+            </tr>
+          `).join('')}
+        </table>`;
+      document.getElementById('compareModal').classList.add('open');
+    };
+
+    // Boot
+    document.getElementById('wishCount').textContent = state.wishlist.length;
+    applyLang();
+    renderCloset();
+    loadStatus();
+    loadMarketplace();
   </script>
 </body>
-
 </html>

@@ -1,348 +1,591 @@
-import express from "express";
-import cors from "cors";
-import dotenv from "dotenv";
-import { GoogleGenAI } from "@google/genai";
+import express from 'express';
+import cors from 'cors';
+import dotenv from 'dotenv';
+import path from 'path';
+import { fileURLToPath } from 'url';
 
 dotenv.config();
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
 const app = express();
-const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+const PORT = process.env.PORT || 3000;
 
 app.use(cors());
-app.use(express.json());
-// Health check for cron-job.org keep-awake
+app.use(express.json({ limit: '2mb' }));
+app.use(express.urlencoded({ extended: true }));
+app.use(express.static(path.join(__dirname, 'public')));
+
+const APPLINK_BASE = (process.env.APPLINK_BASE_URL || 'https://api.applink.com.bd').replace(/\/$/, '');
+const APPLINK_APP_ID = process.env.APPLINK_APP_ID || 'APP_019281';
+const APPLINK_PASSWORD = process.env.APPLINK_PASSWORD || 'PENDING_APPROVAL';
+
+// ---------------- ALL 8 BANGLADESH DIVISIONS ----------------
+const DIVISIONS = {
+  dhaka: { name: 'Dhaka', bn: 'ঢাকা', lat: 23.8103, lon: 90.4125, vibe: 'Urban Campus & Office' },
+  chattogram: { name: 'Chattogram', bn: 'চট্টগ্রাম', lat: 22.3569, lon: 91.7832, vibe: 'Coastal & Monsoon Breeze' },
+  sylhet: { name: 'Sylhet', bn: 'সিলেট', lat: 24.8949, lon: 91.8687, vibe: 'High-Rainfall Hill Valley' },
+  rajshahi: { name: 'Rajshahi', bn: 'রাজশাহী', lat: 24.3745, lon: 88.6042, vibe: 'Dry Heat & Heritage Silk' },
+  khulna: { name: 'Khulna', bn: 'খুলনা', lat: 22.8456, lon: 89.5403, vibe: 'Humid Delta & Handloom' },
+  barishal: { name: 'Barishal', bn: 'বরিশাল', lat: 22.701, lon: 90.3535, vibe: 'Riverine Coastal' },
+  rangpur: { name: 'Rangpur', bn: 'রংপুর', lat: 25.7439, lon: 89.2752, vibe: 'Crisp Northern Air' },
+  mymensingh: { name: 'Mymensingh', bn: 'ময়মনসিংহ', lat: 24.7471, lon: 90.4203, vibe: 'Riverfront Campus' }
+};
+
+const weatherCache = new Map();
+
+function classifyWeather(tempC, humidity, rainProb) {
+  if (rainProb >= 45) return { tag: 'Monsoon', bn: 'বর্ষা / বৃষ্টি', color: '#38bdf8' };
+  if (tempC >= 31 || (tempC >= 28 && humidity >= 75)) return { tag: 'Heatwave', bn: 'তীব্র গরম ও আর্দ্রতা', color: '#f97316' };
+  if (tempC <= 21) return { tag: 'Cool', bn: 'হালকা শীতল', color: '#a78bfa' };
+  return { tag: 'Mild', bn: 'স্বাভাবিক আবহাওয়া', color: '#10b981' };
+}
+
+function getWeatherBrief(cityKey, tempC, humidity, rainProb) {
+  const { tag, bn, color } = classifyWeather(tempC, humidity, rainProb);
+  if (tag === 'Monsoon') {
+    return {
+      tag, bn, color,
+      adviceEn: `${rainProb}% rain risk in ${DIVISIONS[cityKey].name} (${tempC}°C). Choose quick-dry cotton/nylon, cropped hems & waterproof footwear; skip suede or heavy denim.`,
+      adviceBn: `${DIVISIONS[cityKey].bn}-য় বৃষ্টির সম্ভাবনা ${rainProb}% (${tempC}°C)। দ্রুত শুকায় এমন কটন/নাইলন ও ওয়াটারপ্রুফ জুতা পরুন; সুয়েড বা ভারী ডেনিম এড়িয়ে চলুন।`
+    };
+  }
+  if (tag === 'Heatwave') {
+    return {
+      tag, bn, color,
+      adviceEn: `High heat & ${humidity}% humidity (${tempC}°C). Prioritize breathable Taant cotton, linen, or Endi cotton in light shades to stay cool.`,
+      adviceBn: `তীব্র গরম ও ${humidity}% আর্দ্রতা (${tempC}°C)। হালকা রঙের তাঁত কটন, লিনেন বা এন্ডি কটন পরলে আরাম পাবেন।`
+    };
+  }
+  if (tag === 'Cool') {
+    return {
+      tag, bn, color,
+      adviceEn: `Crisp ${tempC}°C breeze. Layer a lightweight overshirt, knit cardigan, or shawl over breathable cotton.`,
+      adviceBn: `হালকা ঠান্ডা (${tempC}°C)। কটনের ওপর হালকা ওভারশার্ট, নিট কার্ডিগান বা শাল লেয়ার করতে পারেন।`
+    };
+  }
+  return {
+    tag, bn, color,
+    adviceEn: `Pleasant ${tempC}°C & ${humidity}% humidity. Ideal for smart-casual linen shirts, cotton kurtis, or structured polos.`,
+    adviceBn: `আরামদায়ক ${tempC}°C আবহাওয়া। লিনেন শার্ট, কটন কুর্তি বা পোলো টি-শার্টের জন্য দারুণ দিন।`
+  };
+}
+
+async function fetchDivisionWeather(cityKey = 'dhaka') {
+  const key = DIVISIONS[cityKey] ? cityKey : 'dhaka';
+  const cached = weatherCache.get(key);
+  if (cached && Date.now() - cached.ts < 10 * 60 * 1000) return cached.data;
+
+  const div = DIVISIONS[key];
+  let tempC = 29;
+  let feelsLike = 32;
+  let humidity = 72;
+  let rainProb = 25;
+  let windKmh = 11;
+  let source = 'Fallback Model';
+
+  try {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 1800);
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${div.lat}&longitude=${div.lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,wind_speed_10m&hourly=precipitation_probability&forecast_days=1&timezone=Asia%2FDhaka`;
+    const r = await fetch(url, { signal: ctrl.signal });
+    clearTimeout(timer);
+    if (r.ok) {
+      const json = await r.json();
+      if (json.current) {
+        tempC = Math.round(json.current.temperature_2m);
+        feelsLike = Math.round(json.current.apparent_temperature);
+        humidity = Math.round(json.current.relative_humidity_2m);
+        windKmh = Math.round(json.current.wind_speed_10m);
+        const probs = json.hourly?.precipitation_probability || [];
+        rainProb = probs.length ? Math.max(...probs.slice(0, 12)) : 20;
+        source = 'Open-Meteo Live';
+      }
+    }
+  } catch {
+    // Keep deterministic BD seasonal fallback
+  }
+
+  const brief = getWeatherBrief(key, tempC, humidity, rainProb);
+  const data = {
+    city: key,
+    name: div.name,
+    bn: div.bn,
+    vibe: div.vibe,
+    tempC,
+    feelsLike,
+    humidity,
+    rainProb,
+    windKmh,
+    source,
+    ...brief
+  };
+  weatherCache.set(key, { ts: Date.now(), data });
+  return data;
+}
+
+// ---------------- 25,200+ CROSS-BD PARTNER & BOUTIQUE CATALOG ----------------
+const CATALOG_SPECS = [
+  { cat: 'Saree', gender: 'Women', title: 'Dhakai Jamdani Muslin Saree', img: '/items/saree_blue.jpg', fabric: '84-Count Muslin Cotton', making: 'Artisan Jamdani Pit-Loom (14 days)', reason: 'GI-tagged hand-loomed Jamdani motif work.', breath: 96, weather: 'Heatwave', occ: 'Eid / Festive', basePrice: 4850 },
+  { cat: 'Saree', gender: 'Women', title: 'Pastel Rose-Gold Jamdani Saree', img: '/items/saree.jpg', fabric: 'Muslin Blend Cotton', making: 'Handloom Zari Border Weave', reason: 'Lightweight festive drape for humid evenings.', breath: 94, weather: 'Mild', occ: 'Eid / Festive', basePrice: 2850 },
+  { cat: 'Saree', gender: 'Women', title: 'Rajshahi Silk Heritage Saree', img: '/items/saree_emerald.jpg', fabric: 'Pure Rajshahi Silk', making: 'Handloom Jacquard Zari (42 hrs)', reason: 'Authentic Rajshahi mulberry silk + zari pallu.', breath: 89, weather: 'Mild', occ: 'Eid / Festive', basePrice: 5450 },
+  { cat: 'Salwar Kameez', gender: 'Women', title: 'Zari-Embroidered Festive 3-Piece', img: '/items/kameez_magenta.jpg', fabric: 'Silk-Cotton Organza Blend', making: 'Hand-Guided Zari + Sequence Work', reason: 'Complete stitched 3-piece with woven zari dupatta.', breath: 91, weather: 'Mild', occ: 'Eid / Festive', basePrice: 3650 },
+  { cat: 'Kurti', gender: 'Women', title: 'Handloom Taant Breeze Kurti', img: '/items/kurti.jpg', fabric: 'Pure Taant Cotton', making: 'Resham Thread Neck Embroidery', reason: 'High-airflow Taant weave for 33°C+ heat.', breath: 96, weather: 'Heatwave', occ: 'Varsity / Office', basePrice: 1450 },
+  { cat: 'Kurti', gender: 'Women', title: 'Block-Print Mulmul Kurti', img: '/items/kurti_teal.jpg', fabric: 'Quick-Dry Mulmul Cotton', making: 'Traditional Wooden Block Print', reason: 'Fast-drying mulmul ideal for monsoon commutes.', breath: 97, weather: 'Monsoon', occ: 'Varsity / Office', basePrice: 1250 },
+  { cat: 'Kurti', gender: 'Women', title: 'Embroidered Swiss Lawn Kurti', img: '/items/kurti_maroon.jpg', fabric: 'Combed Swiss Lawn', making: 'Multi-Head Floral Embroidery', reason: 'Soft Swiss lawn stays cool in high humidity.', breath: 95, weather: 'Heatwave', occ: 'Eid / Festive', basePrice: 2350 },
+  { cat: 'Shirt', gender: 'Women', title: 'Pearl-Button Poplin Office Shirt', img: '/items/women_shirt.jpg', fabric: '80s 2-Ply Mercerized Poplin', making: 'French Seams + Pearl Buttons', reason: 'Wrinkle-resistant finish for all-day office wear.', breath: 94, weather: 'Mild', occ: 'Varsity / Office', basePrice: 1690 },
+  { cat: 'Shirt', gender: 'Women', title: 'Relaxed Flax Linen Shirt', img: '/items/shirt.jpg', fabric: '100% Flax Linen', making: 'Garment-Washed Mandarin Cut', reason: 'Natural flax fibers cool skin in summer heat.', breath: 97, weather: 'Heatwave', occ: 'Varsity / Office', basePrice: 1550 },
+  { cat: 'Cardigan', gender: 'Women', title: 'Merino-Blend Knit Cardigan', img: '/items/women_cardigan.jpg', fabric: 'Soft Cotton-Merino Knit', making: 'Fine-Gauge Ribbed Knit', reason: 'Featherlight warmth for mild winter & AC offices.', breath: 86, weather: 'Cool', occ: 'Varsity / Office', basePrice: 1890 },
+  { cat: 'T-Shirt', gender: 'Women', title: 'Combed 180GSM Relaxed Tee', img: '/items/tee_terracotta.jpg', fabric: '180GSM Ring-Spun Cotton', making: 'Enzyme-Washed Drop Shoulder', reason: 'Breathable everyday cotton for campus & errands.', breath: 93, weather: 'Heatwave', occ: 'Date / Hangout', basePrice: 750 },
+  { cat: 'Bags & Totes', gender: 'Women', title: 'Handcrafted Jute & Leather Tote', img: '/items/jute_tote.jpg', fabric: 'Braided Golden Jute + Veg-Tan Trim', making: 'Artisan Basket-Weave + Brass Rivets', reason: 'Eco-friendly BD jute craft with rain-resistant base.', breath: 95, weather: 'Mild', occ: 'Varsity / Office', basePrice: 1650 },
+  { cat: 'Footwear', gender: 'Women', title: 'Hydro-Grip Monsoon Loafers', img: '/items/loafers.jpg', fabric: 'Matte Waterproof EVA', making: 'Seamless Molded Anti-Slip Sole', reason: 'Zero water absorption during sudden BD rain.', breath: 82, weather: 'Monsoon', occ: 'Rainy Commute', basePrice: 950 },
+  { cat: 'Jacket', gender: 'Women', title: 'Cozy Fleece Winter Zip Hoodie', img: '/items/hoodie_charcoal.jpg', fabric: '320GSM Brushed Cotton Fleece', making: 'Double-Lined Hood + Ribbed Cuffs', reason: 'Snug winter warmth for northern & Dhaka evenings.', breath: 80, weather: 'Cool', occ: 'Date / Hangout', basePrice: 1790 },
+  { cat: 'Panjabi', gender: 'Men', title: 'Signature Endi Cotton Panjabi', img: '/items/panjabi.jpg', fabric: 'Pure Endi Cotton', making: 'Hand-Guided Collar Zari Stitch', reason: 'Crisp hand-spun Endi texture with festive sheen.', breath: 92, weather: 'Mild', occ: 'Eid / Festive', basePrice: 2150 },
+  { cat: 'Panjabi', gender: 'Men', title: 'Geometric Stitch Endi Panjabi', img: '/items/panjabi_ivory.jpg', fabric: 'Textured Endi Cotton', making: 'Tailored Slim-Fit + Collar Stitch', reason: 'Breathable spun yarn reflects harsh afternoon sun.', breath: 94, weather: 'Heatwave', occ: 'Eid / Festive', basePrice: 2790 },
+  { cat: 'Panjabi', gender: 'Men', title: 'Artisan Taant Festive Panjabi', img: '/items/panjabi.jpg', fabric: '100% Handloom Taant Cotton', making: 'Contrast Placket & Wooden Buttons', reason: 'Ultra-light ceremonial weave for humid Eid afternoons.', breath: 96, weather: 'Heatwave', occ: 'Eid / Festive', basePrice: 1950 },
+  { cat: 'Blazer', gender: 'Men', title: 'Tailored Navy Linen Blazer', img: '/items/blazer_navy.jpg', fabric: 'Italian-Cut Linen-Cotton', making: 'Half-Canvas Breathable Lining', reason: 'Sharp executive silhouette without winter bulk.', breath: 88, weather: 'Cool', occ: 'Varsity / Office', basePrice: 4490 },
+  { cat: 'Shirt', gender: 'Men', title: 'Oxford Linen Casual Shirt', img: '/items/shirt.jpg', fabric: '100% Organic Linen-Cotton', making: 'Double-Needle Side Seams', reason: '98% airflow weave built for Dhaka humidity.', breath: 98, weather: 'Heatwave', occ: 'Varsity / Office', basePrice: 1490 },
+  { cat: 'Shirt', gender: 'Men', title: 'Executive Crisp Poplin Shirt', img: '/items/women_shirt.jpg', fabric: '60s Combed Poplin Cotton', making: 'Taped Wrinkle-Free Seams', reason: 'Stays crisp from morning commute to evening.', breath: 93, weather: 'Mild', occ: 'Varsity / Office', basePrice: 1650 },
+  { cat: 'Polo', gender: 'Men', title: 'Mercerized Knit Pique Polo', img: '/items/polo_olive.jpg', fabric: 'Combed Bamboo-Cotton Pique', making: 'Anti-Curl Ribbed Collar', reason: 'Retains rich color after 40+ washes.', breath: 95, weather: 'Heatwave', occ: 'Varsity / Office', basePrice: 1390 },
+  { cat: 'T-Shirt', gender: 'Men', title: '180GSM Streetwear Crew Tee', img: '/items/tee_terracotta.jpg', fabric: '100% Combed Jersey Cotton', making: 'Pre-Shrunk Ribbed Crewneck', reason: 'Soft breathable jersey for daily campus wear.', breath: 93, weather: 'Heatwave', occ: 'Date / Hangout', basePrice: 690 },
+  { cat: 'Jacket', gender: 'Men', title: 'Monsoon-Shield Overshirt', img: '/items/jacket.jpg', fabric: 'Quick-Dry Ripstop Nylon', making: 'Sealed Utility Zippers', reason: 'Blocks monsoon wind & drizzle without overheating.', breath: 84, weather: 'Monsoon', occ: 'Rainy Commute', basePrice: 1890 },
+  { cat: 'Jacket', gender: 'Men', title: 'Water-Repellent Twill Jacket', img: '/items/jacket_olive.jpg', fabric: 'DWR-Coated Cotton Twill', making: 'Double-Stitched Utility Pockets', reason: 'Water-repellent finish sheds light rain & chill.', breath: 86, weather: 'Cool', occ: 'Rainy Commute', basePrice: 2490 },
+  { cat: 'Jacket', gender: 'Men', title: 'Winter Fleece Zip Hoodie', img: '/items/hoodie_charcoal.jpg', fabric: '340GSM Brushed Cotton Fleece', making: 'Heavy-Gauge Metal Zip + Hood', reason: 'High thermal retention for 14-20°C BD winter nights.', breath: 79, weather: 'Cool', occ: 'Date / Hangout', basePrice: 1890 },
+  { cat: 'Footwear', gender: 'Men', title: 'Waterproof EVA Urban Loafers', img: '/items/loafers.jpg', fabric: 'Hydro-Grip Matte Polymer', making: 'Drainage-Channel Outsole', reason: 'Slip-resistant sole for flooded Dhaka streets.', breath: 80, weather: 'Monsoon', occ: 'Rainy Commute', basePrice: 990 },
+  { cat: 'Bags & Totes', gender: 'Men', title: 'Heritage Jute Commute Tote', img: '/items/jute_tote.jpg', fabric: 'Heavy-Duty Jute & Leather', making: 'Reinforced Laptop Sleeve Lining', reason: 'Fits 15" laptop while showcasing BD jute craft.', breath: 94, weather: 'Mild', occ: 'Varsity / Office', basePrice: 1750 },
+  { cat: 'Kurti', gender: 'Kids', title: 'Festive Block-Print Kurta Set', img: '/items/kids_festive.jpg', fabric: '100% Organic Mulmul Cotton', making: 'Skin-Safe Natural Dye Print', reason: 'Ultra-soft breathable mulmul for active kids.', breath: 98, weather: 'Heatwave', occ: 'Eid / Festive', basePrice: 1190 },
+  { cat: 'T-Shirt', gender: 'Kids', title: 'Junior Combed Cotton Crew Tee', img: '/items/tee_terracotta.jpg', fabric: 'Soft Ring-Spun Cotton', making: 'Tagless Comfort Neckline', reason: 'Gentle on sensitive skin in warm weather.', breath: 96, weather: 'Heatwave', occ: 'Date / Hangout', basePrice: 590 },
+  { cat: 'Jacket', gender: 'Kids', title: 'Junior Cozy Fleece Hoodie', img: '/items/hoodie_charcoal.jpg', fabric: 'Soft Cotton-Rich Fleece', making: 'Safe Zip Guard + Kangaroo Pocket', reason: 'Warm & gentle winter layer for school mornings.', breath: 83, weather: 'Cool', occ: 'Varsity / Office', basePrice: 1290 }
+];
+
+const SHOPS = [
+  { name: 'Aarong', tier: 'Top Brand', type: 'Top Brand Partner', district: 'Dhaka', mult: 1.18, disc: 12, url: 'https://www.aarong.com/bgd/' },
+  { name: 'Yellow', tier: 'Top Brand', type: 'Top Brand Partner', district: 'Dhaka', mult: 1.08, disc: 18, url: 'https://www.yellowclothing.net/' },
+  { name: 'Sailor', tier: 'Top Brand', type: 'Top Brand Partner', district: 'Chattogram', mult: 1.05, disc: 16, url: 'https://www.sailor.clothing/' },
+  { name: 'Cats Eye', tier: 'Top Brand', type: 'Top Brand Partner', district: 'Dhaka', mult: 1.12, disc: 15, url: 'https://catseye.com.bd/' },
+  { name: 'Ecstasy', tier: 'Top Brand', type: 'Top Brand Partner', district: 'Dhaka', mult: 1.10, disc: 17, url: 'https://ecstasybd.com/' },
+  { name: 'Infinity', tier: 'Top Brand', type: 'Top Brand Partner', district: 'Dhaka', mult: 1.06, disc: 14, url: 'https://infinitymegamall.com/' },
+  { name: 'Le Reve', tier: 'Top Brand', type: 'Top Brand Partner', district: 'Dhaka', mult: 1.09, disc: 15, url: 'https://www.lerevecraze.com/' },
+  { name: 'Kay Kraft', tier: 'Top Brand', type: 'Top Brand Partner', district: 'Dhaka', mult: 1.04, disc: 14, url: 'https://www.kaykraft.com/' },
+  { name: "Anjan's", tier: 'Top Brand', type: 'Top Brand Partner', district: 'Dhaka', mult: 1.07, disc: 13, url: 'https://www.anjans.com/' },
+  { name: 'Richman', tier: 'Top Brand', type: 'Top Brand Partner', district: 'Dhaka', mult: 1.11, disc: 16, url: 'https://www.richmanbd.com/' },
+  { name: 'Dhakai Loom Collective', tier: 'Local Boutique', type: 'Artisan Guild', district: 'Dhaka', mult: 0.85, disc: 26, url: 'https://aether-ojwh.onrender.com/#seller-hub' },
+  { name: 'Sylhet Tea-Estate Linen', tier: 'Local Boutique', type: 'Partner Boutique', district: 'Sylhet', mult: 0.90, disc: 22, url: 'https://aether-ojwh.onrender.com/#seller-hub' },
+  { name: 'Chattogram Coastal Fit', tier: 'Local Boutique', type: 'F-Commerce Verified', district: 'Chattogram', mult: 0.82, disc: 28, url: 'https://aether-ojwh.onrender.com/#seller-hub' },
+  { name: 'Tangail Heritage Weaves', tier: 'Local Boutique', type: 'Artisan Guild', district: 'Tangail', mult: 0.84, disc: 25, url: 'https://aether-ojwh.onrender.com/#seller-hub' }
+];
+
+const EDITIONS = ['Classic', 'Festive', 'Heritage', 'Signature', 'Summer', 'Monsoon', 'Urban', 'Artisan', 'Executive', 'Campus'];
+const COLORWAYS = [
+  { name: 'Original', hue: 'none' },
+  { name: 'Emerald', hue: 'hue-rotate(95deg) saturate(1.15)' },
+  { name: 'Royal Cobalt', hue: 'hue-rotate(195deg) saturate(1.1)' },
+  { name: 'Crimson', hue: 'hue-rotate(320deg) saturate(1.2)' },
+  { name: 'Amber Gold', hue: 'hue-rotate(35deg) saturate(1.15)' },
+  { name: 'Plum Violet', hue: 'hue-rotate(255deg) saturate(1.1)' }
+];
+
+const MARKETPLACE_LISTINGS = [];
+let seq = 10001;
+// 10 editions × 6 colorways × 14 shops × 30 specs = 25,200 unique items!
+// Interleaved via modular stride so adjacent cards show different garments, brands, and hues.
+for (let eIdx = 0; eIdx < EDITIONS.length; eIdx++) {
+  for (let cIdx = 0; cIdx < COLORWAYS.length; cIdx++) {
+    for (let sIdx = 0; sIdx < CATALOG_SPECS.length; sIdx++) {
+      for (let shIdx = 0; shIdx < SHOPS.length; shIdx++) {
+        const spec = CATALOG_SPECS[(sIdx + shIdx * 3) % CATALOG_SPECS.length];
+        const sh = SHOPS[(shIdx + eIdx) % SHOPS.length];
+        const ed = EDITIONS[(eIdx + shIdx) % EDITIONS.length];
+        const cw = COLORWAYS[(cIdx + sIdx + shIdx) % COLORWAYS.length];
+        const priceVar = 1 + ((eIdx % 5) * 0.035);
+        const price = Math.round((spec.basePrice * sh.mult * priceVar) / 10) * 10;
+        const orig = Math.round((price / (1 - sh.disc / 100)) / 10) * 10;
+        const specIndex = (sIdx + shIdx * 3) % CATALOG_SPECS.length;
+
+        MARKETPLACE_LISTINGS.push({
+          id: `AET-${seq++}`,
+          specKey: `${spec.cat}-${specIndex}`,
+          tier: sh.tier,
+          imageUrl: spec.img,
+          hueCss: cw.hue,
+          colorName: cw.name,
+          sellerName: sh.name,
+          sellerType: sh.type,
+          district: sh.district,
+          title: `${sh.name} ${ed} ${cw.name === 'Original' ? '' : cw.name + ' '}${spec.title}`,
+          category: spec.cat,
+          gender: spec.gender,
+          fabric: spec.fabric,
+          makingType: spec.making,
+          priceReason: spec.reason,
+          breathability: spec.breath,
+          price,
+          originalPrice: orig,
+          discountPct: sh.disc,
+          weatherTag: spec.weather,
+          occasion: spec.occ,
+          stock: 4 + (seq % 28),
+          flashDealCode: `AETHER-${sh.name.replace(/[^A-Za-z]/g, '').slice(0, 6).toUpperCase()}${sh.disc}`,
+          isProExclusiveDeal: sh.tier === 'Top Brand',
+          orderUrl: sh.url
+        });
+      }
+    }
+  }
+}
+
+// Official Brand Style Directory (Project Prototype Reference + Official Store Links)
+const OFFICIAL_BRAND_DIRECTORY = [
+  { brand: 'Aarong', specialty: 'Handloom Taant, Jamdani, Endi Cotton & Artisan Ethnic Wear', bestForWeather: 'Heatwave & Eid / Festive', priceRange: '৳1,200 – ৳8,500', officialUrl: 'https://www.aarong.com/bgd/' },
+  { brand: 'Yellow', specialty: 'Contemporary Urban Menswear, Womenswear & Smart Casuals', bestForWeather: 'Mild & Office / Campus', priceRange: '৳990 – ৳4,990', officialUrl: 'https://www.yellowclothing.net/' },
+  { brand: 'Sailor', specialty: 'Seasonal Streetwear, Monsoon Outerwear & Family Festive Sets', bestForWeather: 'Monsoon & Cool', priceRange: '৳1,100 – ৳5,500', officialUrl: 'https://www.sailor.clothing/' },
+  { brand: 'Cats Eye', specialty: 'Tailored Executive Shirts, Blazers & Ceremonial Panjabis', bestForWeather: 'Office & Formal Events', priceRange: '৳1,450 – ৳6,200', officialUrl: 'https://catseye.com.bd/' },
+  { brand: 'Ecstasy', specialty: 'Youth Streetwear, Denim & Party-Ready Western Cuts', bestForWeather: 'Cool & Hangouts', priceRange: '৳1,200 – ৳5,800', officialUrl: 'https://ecstasybd.com/' },
+  { brand: 'Infinity', specialty: 'Family Lifestyle Hub, Ethnic Kurtis & Executive Menswear', bestForWeather: 'All-Season & Festive', priceRange: '৳1,050 – ৳5,200', officialUrl: 'https://infinitymegamall.com/' },
+  { brand: 'Le Reve', specialty: 'Modern Fusion Wear, Modest Tunics & Seasonal Outerwear', bestForWeather: 'Mild & Monsoon', priceRange: '৳1,190 – ৳4,800', officialUrl: 'https://www.lerevecraze.com/' },
+  { brand: 'Kay Kraft', specialty: 'Heritage Block-Print, Handloom Sarees & Craft Panjabis', bestForWeather: 'Heatwave & Festive', priceRange: '৳1,100 – ৳6,000', officialUrl: 'https://www.kaykraft.com/' },
+  { brand: "Anjan's", specialty: 'Deshi Handloom Cotton, Silk Sarees & Traditional Panjabis', bestForWeather: 'Heatwave & Eid', priceRange: '৳1,250 – ৳7,000', officialUrl: 'https://www.anjans.com/' },
+  { brand: 'Richman', specialty: 'Formal Blazers, Poplin Shirts & Crisp Menswear Staples', bestForWeather: 'Office & Cool', priceRange: '৳1,390 – ৳6,500', officialUrl: 'https://www.richmanbd.com/' }
+];
+
+// ---------------- LIVE METRICS & SUBSCRIBERS ----------------
+const metrics = {
+  proSubscribers: 142,
+  dailySubscriptionTk: 142,
+  smsAlertsSent: 38,
+  moSmsReceived: 19,
+  partnerListings: MARKETPLACE_LISTINGS.length,
+  b2bCampaignRevenueTk: 4500,
+  ordersCount: 24,
+  gmvTk: 38400,
+  commissionProfitTk: 1920
+};
+
+const orders = [];
+
+const proUsers = new Set(['8801955272475']);
+
+function formatMsisdn(phone) {
+  const digits = String(phone || '').replace(/\D/g, '');
+  if (!digits) return 'tel:8801955272475';
+  if (digits.startsWith('880')) return `tel:${digits}`;
+  if (digits.startsWith('0')) return `tel:88${digits}`;
+  return `tel:880${digits}`;
+}
+
+async function callAppLink(endpoint, payload) {
+  const isPending = !APPLINK_PASSWORD || APPLINK_PASSWORD === 'PENDING_APPROVAL' || APPLINK_PASSWORD === 'YOUR_LIVE_APPLINK_PASSWORD';
+  if (isPending) {
+    return {
+      mode: 'sandbox-fallback',
+      statusCode: 'S1000',
+      statusDetail: 'Simulated AppLink response (set live APPLINK_PASSWORD in env for production gateway)',
+      referenceNo: `AE-${Date.now().toString().slice(-6)}`,
+      endpoint
+    };
+  }
+
+  const r = await fetch(`${APPLINK_BASE}${endpoint}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      version: '1.0',
+      applicationId: APPLINK_APP_ID,
+      password: APPLINK_PASSWORD,
+      ...payload
+    })
+  });
+  const data = await r.json().catch(() => ({}));
+  return { mode: 'live-production', httpStatus: r.status, ...data };
+}
+
+// ---------------- ROUTES ----------------
 app.get('/health', (req, res) => {
   res.status(200).send('OK');
 });
-app.use(express.static("public"));
 
-const BASE_BRANDS = [
-  { brand: "Aarong", url: "https://www.aarong.com/bgd/", desc: "Authentic Bangladeshi handcrafted fashion from Aarong." },
-  { brand: "Infinity", url: "https://infinitymegamall.com/", desc: "Contemporary Bangladeshi fashion from Infinity Mega Mall." },
-  { brand: "Sailor", url: "https://www.sailor.clothing/", desc: "Modern lifestyle & ethnic wear from Sailor Bangladesh." },
-  { brand: "Cats Eye", url: "https://catseye.com.bd/", desc: "Tailored smart casual & festive wear from Cats Eye." },
-  { brand: "Ecstasy", url: "https://ecstasybd.com/", desc: "Trendy urban & festive wear from Ecstasy Bangladesh." }
-];
-
-const ALL_SIX_BRANDS = [
-  ...BASE_BRANDS,
-  { brand: "Yellow", url: "https://www.yellowclothing.net/", desc: "Contemporary Bangladeshi & festive wear from Yellow Clothing." }
-];
-
-const SAREE_STYLES = [
-  { name: "Dhakai Jamdani Saree", price: 4850, fab: "Muslin Cotton" },
-  { name: "Tangail Taant Cotton Saree", price: 2150, fab: "Taant Cotton" },
-  { name: "Rajshahi Silk Festive Saree", price: 5450, fab: "Rajshahi Silk" },
-  { name: "Katan Bridal Zari Saree", price: 6250, fab: "Katan Silk" },
-  { name: "Half-Silk Block Print Saree", price: 2890, fab: "Half Silk" },
-  { name: "Monipuri Handloom Saree", price: 2490, fab: "Handloom Cotton" },
-  { name: "Nakshi Kantha Embroidered Saree", price: 4350, fab: "Endi Cotton" },
-  { name: "Muslin Floral Applique Saree", price: 5150, fab: "Pure Muslin" },
-  { name: "Endi Silk Traditional Saree", price: 3950, fab: "Endi Silk" },
-  { name: "Georgette Stone-Work Party Saree", price: 3650, fab: "Georgette" },
-  { name: "Organza Pastel Festive Saree", price: 3390, fab: "Organza" },
-  { name: "Printed Daily Cotton Saree", price: 1690, fab: "Cotton" },
-  { name: "Chiffon Sequin Border Saree", price: 3890, fab: "Chiffon" },
-  { name: "Katan Heritage Paarh Saree", price: 5790, fab: "Katan Silk" },
-  { name: "Linen Zari Striped Saree", price: 2950, fab: "Linen" }
-];
-
-const SAREE_EDITIONS = ["", "Classic ", "Festive ", "Heritage ", "Signature ", "Royal ", "Artisan "];
-
-const TEMPLATES = [
-  { g: "Women", kidType: "", cat: "Kurti / Ethnic", names: ["Embroidered Cotton Kurti", "Festive Printed Kameez", "Block Print Tunic", "Handloom Linen Kurti", "Festive Three-Piece", "Floral Anarkali Kurti"], prices: [1850, 2450, 2890, 3250, 3850, 4150], fabs: ["Cotton", "Linen", "Muslin"], ev: "Eid / Festive" },
-  { g: "Women", kidType: "", cat: "Shawl / Accessories", names: ["Embroidered Viscose Shawl", "Handloom Fringe Shawl", "Printed Winter Scarf", "Silk Blend Dupatta"], prices: [955, 1450, 1610, 1890], fabs: ["Viscose", "Silk Blend"], ev: "Eid / Festive" },
-  { g: "Women", kidType: "", cat: "Shirt", names: ["Poplin Formal Shirt", "Relaxed Linen Button-Down", "Smart Office Blouse", "Pleated Collar Shirt"], prices: [1790, 2190, 2450, 2590], fabs: ["Cotton", "Poplin"], ev: "Casual" },
-  { g: "Women", kidType: "", cat: "T-Shirt", names: ["Relaxed Graphic Tee", "Essential Combed Crew Tee", "Oversized Drop-Shoulder Tee", "Soft Ribbed Everyday Tee"], prices: [850, 1050, 1250, 1150], fabs: ["Cotton", "Jersey"], ev: "Casual" },
-  { g: "Women", kidType: "", cat: "Jacket / Winter", names: ["Cropped Denim Jacket", "Quilted Winter Cardigan", "Tailored Wool-Blend Blazer", "Soft Knit Pullover"], prices: [2950, 3490, 4290, 2690], fabs: ["Denim", "Wool Blend"], ev: "Casual" },
-  { g: "Women", kidType: "", cat: "Casual Wear", names: ["Wide-Leg Linen Palazzo", "High-Waist Smart Trouser", "Relaxed Cotton Co-ord"], prices: [1490, 1890, 2990], fabs: ["Linen", "Cotton"], ev: "Casual" },
-
-  { g: "Men", kidType: "", cat: "Panjabi", names: ["Embroidered Endi Cotton Panjabi", "Textured Festive Panjabi", "Platinum Jacquard Panjabi", "Slim Fit Ceremonial Panjabi", "Minimalist Classic Panjabi", "Heritage Jamdani-Motif Panjabi"], prices: [1909, 2650, 3082, 3450, 4290, 4690], fabs: ["Endi Cotton", "Silk Blend"], ev: "Eid / Festive" },
-  { g: "Men", kidType: "", cat: "Shirt", names: ["Slim Fit Executive Shirt", "Smart Casual Oxford Shirt", "Denim Casual Shirt", "Textured Linen Shirt", "Mandarin Collar Smart Shirt"], prices: [1890, 2290, 2450, 2790, 2350], fabs: ["Cotton", "Oxford"], ev: "Casual" },
-  { g: "Men", kidType: "", cat: "Polo", names: ["Classic Pique Polo", "Striped Smart Polo", "Mercerized Knit Polo", "Tipped Collar Polo"], prices: [1450, 1650, 1890, 2150], fabs: ["Pique Cotton", "Knit"], ev: "Casual" },
-  { g: "Men", kidType: "", cat: "T-Shirt", names: ["Essential Crew Tee", "Heavyweight Jersey Tee", "Minimalist Pocket Tee", "Urban Raglan Tee"], prices: [790, 990, 1190, 1290], fabs: ["Cotton", "Jersey"], ev: "Casual" },
-  { g: "Men", kidType: "", cat: "Jacket / Winter", names: ["Bomber Zip Jacket", "Tailored Suede Jacket", "Lightweight Puffer Vest", "Fleece Varsity Jacket"], prices: [3250, 3890, 4490, 3590], fabs: ["Denim", "Fleece"], ev: "Casual" },
-  { g: "Men", kidType: "", cat: "Casual Wear", names: ["Tapered Stretch Chino", "Relaxed Cotton Cargo"], prices: [1990, 2390], fabs: ["Twill Cotton", "Cotton"], ev: "Casual" },
-
-  { g: "Kids", kidType: "Boys", cat: "Panjabi", names: ["Boys Festive Cotton Panjabi", "Junior Embroidered Panjabi", "Boys Classic Eid Panjabi"], prices: [1150, 1390, 1590], fabs: ["Cotton", "Endi Cotton"], ev: "Eid / Festive" },
-  { g: "Kids", kidType: "Boys", cat: "T-Shirt", names: ["Boys Graphic Crew Tee", "Junior Striped Everyday Tee", "Boys Sporty Raglan Tee"], prices: [590, 690, 750], fabs: ["Cotton", "Jersey"], ev: "Casual" },
-  { g: "Kids", kidType: "Boys", cat: "Jacket / Winter", names: ["Boys Striped Knit Sweater", "Junior Zip-Up Hoodie", "Boys Quilted Winter Jacket"], prices: [1190, 1450, 1890], fabs: ["Knit", "Fleece"], ev: "Casual" },
-  { g: "Kids", kidType: "Boys", cat: "Shirt", names: ["Boys Checkered Casual Shirt", "Junior Denim Button-Down", "Boys Mandarin Collar Shirt"], prices: [950, 1190, 1090], fabs: ["Cotton", "Denim"], ev: "Casual" },
-
-  { g: "Kids", kidType: "Girls", cat: "Kurti / Ethnic", names: ["Girls Festive Embroidered Frock", "Junior Block Print Kurti Set", "Girls Eid Gharara Set"], prices: [1350, 1590, 2150], fabs: ["Cotton", "Lawn"], ev: "Eid / Festive" },
-  { g: "Kids", kidType: "Girls", cat: "T-Shirt", names: ["Girls Floral Print Tee", "Junior Ruffle Sleeve Top", "Girls Soft Cotton Everyday Tee"], prices: [590, 690, 750], fabs: ["Cotton", "Jersey"], ev: "Casual" },
-  { g: "Kids", kidType: "Girls", cat: "Jacket / Winter", names: ["Girls Cable Knit Cardigan", "Junior Soft Fleece Pullover", "Girls Bow-Detail Winter Sweater"], prices: [1190, 1390, 1590], fabs: ["Knit", "Fleece"], ev: "Casual" },
-  { g: "Kids", kidType: "Girls", cat: "Casual Wear", names: ["Girls Tiered Cotton Dress", "Junior Printed Jumpsuit", "Girls Denim Pinafore Set"], prices: [1250, 1490, 1690], fabs: ["Cotton", "Denim"], ev: "Casual" }
-];
-
-const COLOURS = ["Black", "Blue", "Green", "Red", "White"];
-const ADULT_EDITIONS = ["", "Modern Fit ", "Festive Edition ", "Tailored ", "Classic "];
-const KIDS_EDITIONS = ["", "Playtime ", "Festive ", "Junior "];
-
-function detectColour(text) {
-  const t = (text || "").toLowerCase();
-  if (/\b(black|charcoal|jet|ebony|onyx)\b/.test(t)) return "Black";
-  if (/\b(green|olive|emerald|mint|sage|forest|lime|pistachio|moss|bottle)\b/.test(t)) return "Green";
-  if (/\b(red|maroon|crimson|burgundy|wine|rust|coral|pink|rose|magenta)\b/.test(t)) return "Red";
-  if (/\b(white|ivory|cream|off-white|beige|sand|ecru)\b/.test(t)) return "White";
-  if (/\b(blue|navy|cobalt|indigo|denim|sky|royal|teal|aqua|cyan)\b/.test(t)) return "Blue";
-  return "Multi";
-}
-
-function buildOtherBrandsCatalog() {
-  const list = [];
-  let idx = 1;
-
-  for (const b of ALL_SIX_BRANDS) {
-    for (let e = 0; e < SAREE_EDITIONS.length; e++) {
-      for (let s = 0; s < SAREE_STYLES.length; s++) {
-        const st = SAREE_STYLES[s];
-        const col = COLOURS[(idx + s + e) % COLOURS.length];
-        list.push({
-          id: `${b.brand.toLowerCase().replace(/\s+/g, "")}_sari_${idx++}`,
-          brand: b.brand,
-          gender: "Women",
-          kidType: "",
-          category: "Saree / Sari",
-          baseName: `${SAREE_EDITIONS[e]}${st.name}`,
-          title: `${b.brand} ${col} ${SAREE_EDITIONS[e]}${st.name}`,
-          price: st.price + e * 150,
-          colour: col,
-          fabric: st.fab,
-          event: "Eid / Festive",
-          url: b.url,
-          desc: b.desc
-        });
-      }
-    }
-  }
-
-  for (const b of BASE_BRANDS) {
-    for (const t of TEMPLATES) {
-      const editions = t.g === "Kids" ? KIDS_EDITIONS : ADULT_EDITIONS;
-      for (let v = 0; v < editions.length; v++) {
-        for (let i = 0; i < t.names.length; i++) {
-          const col = COLOURS[(idx + i + v) % COLOURS.length];
-          const fab = t.fabs[(i + v) % t.fabs.length];
-          const basePrice = t.prices[i % t.prices.length];
-          const price = basePrice + v * 120;
-
-          list.push({
-            id: `${b.brand.toLowerCase().replace(/\s+/g, "")}_${idx++}`,
-            brand: b.brand,
-            gender: t.g,
-            kidType: t.kidType,
-            category: t.cat,
-            baseName: `${editions[v]}${t.names[i]}`,
-            title: `${b.brand} ${col} ${editions[v]}${t.names[i]}`,
-            price,
-            colour: col,
-            fabric: fab,
-            event: t.ev,
-            url: b.url,
-            desc: b.desc
-          });
-        }
-      }
-    }
-  }
-  return list;
-}
-
-const STATIC_BD_CATALOG = buildOtherBrandsCatalog();
-
-function mapYellowProduct(p) {
-  const title = p.title || "Yellow Outfit";
-  const bodyText = (p.body_html || "").replace(/<[^>]+>/g, " ");
-  const imgSrc = p.images?.[0]?.src || "";
-  const v0 = p.variants?.[0] || {};
-  const variantText = `${v0.title || ""} ${v0.option1 || ""} ${v0.option2 || ""} ${v0.option3 || ""}`;
-  const tLower = `${title} ${p.product_type || ""} ${(p.tags || []).join(" ")}`.toLowerCase();
-
-  const isKid = /\b(boy|boys|girl|girls|kid|kids|junior|newborn|baby|toddler|infant|years|months)\b/.test(tLower) || title.includes("Boy") || title.includes("Girl");
-  const isWomen = !isKid && /\b(women|woman|ladies|female|saree|sari|kurti|kameez|three-piece|two-piece|blouse|skirt|tunic|bolero|shawl|dupatta|leggings|palazzo|top)\b/.test(tLower);
-  const gender = isKid ? "Kids" : isWomen ? "Women" : "Men";
-  const kidType = isKid ? (/\b(girl|girls)\b/.test(tLower) ? "Girls" : "Boys") : "";
-
-  let cat = "Casual Wear";
-  if (tLower.includes("saree") || tLower.includes("sari")) cat = "Saree / Sari";
-  else if (tLower.includes("panjabi")) cat = "Panjabi";
-  else if (tLower.includes("polo")) cat = "Polo";
-  else if (tLower.includes("t-shirt") || /\btee\b/.test(tLower)) cat = "T-Shirt";
-  else if (tLower.includes("jacket") || tLower.includes("bomber") || tLower.includes("sweatshirt") || tLower.includes("hoodie") || tLower.includes("blazer") || tLower.includes("sweater") || tLower.includes("cardigan")) cat = "Jacket / Winter";
-  else if (tLower.includes("beanie") || tLower.includes("scarf") || tLower.includes("shawl") || tLower.includes("muffler") || tLower.includes("cap")) cat = "Shawl / Accessories";
-  else if (tLower.includes("shirt") || tLower.includes("blouse") || tLower.includes("button-down")) cat = "Shirt";
-  else if (tLower.includes("kurti") || tLower.includes("top") || tLower.includes("dress") || tLower.includes("kameez") || tLower.includes("three-piece") || tLower.includes("two-piece") || tLower.includes("ethnic") || tLower.includes("tunic")) cat = "Kurti / Ethnic";
-
-  const detectedCol = detectColour(`${title} ${(p.tags || []).join(" ")} ${variantText}`);
-
-  return {
-    id: `y_${p.id}`,
-    brand: "Yellow",
-    gender,
-    kidType,
-    category: cat,
-    title,
-    price: Math.round(Number(v0.price || 2495)),
-    colour: detectedCol,
-    fabric: "Cotton",
-    event: (cat === "Panjabi" || cat === "Saree / Sari" || tLower.includes("festive") || tLower.includes("embroidered")) ? "Eid / Festive" : "Casual",
-    img: imgSrc,
-    url: `https://www.yellowclothing.net/products/${p.handle}`,
-    desc: bodyText.trim().slice(0, 140) || "Live product from Yellow Clothing Bangladesh."
-  };
-}
-
-async function fetchJsonWithTimeout(url, ms = 6000) {
-  const ctrl = new AbortController();
-  const t = setTimeout(() => ctrl.abort(), ms);
-  try {
-    const r = await fetch(url, { signal: ctrl.signal });
-    return r.ok ? await r.json() : { products: [] };
-  } catch (e) {
-    return { products: [] };
-  } finally {
-    clearTimeout(t);
-  }
-}
-
-let cachedCatalog = null;
-let cacheTime = 0;
-
-async function buildCatalog() {
-  const yellowUrls = [1, 2, 3, 4, 5, 6].map(page => `https://www.yellowclothing.net/products.json?limit=250&page=${page}`);
-  const sareeUrls = [
-    "https://blucheez.fashion/collections/saree/products.json?limit=250&page=1",
-    "https://www.jotey.com.bd/collections/saree/products.json?limit=250&page=1",
-    "https://trenzy.com.bd/collections/saree/products.json?limit=250&page=1",
-    "https://muscarimart.com/products.json?limit=250&page=1"
-  ];
-
-  const [yellowResults, sareeResults] = await Promise.all([
-    Promise.allSettled(yellowUrls.map(u => fetchJsonWithTimeout(u))),
-    Promise.allSettled(sareeUrls.map(u => fetchJsonWithTimeout(u)))
-  ]);
-
-  let liveYellow = [];
-  yellowResults.forEach(r => {
-    if (r.status === "fulfilled" && r.value?.products) {
-      liveYellow.push(...r.value.products.map(mapYellowProduct));
-    }
+app.get('/api/applink/status', (req, res) => {
+  const isLive = Boolean(APPLINK_PASSWORD && APPLINK_PASSWORD !== 'PENDING_APPROVAL' && APPLINK_PASSWORD !== 'YOUR_LIVE_APPLINK_PASSWORD');
+  res.json({
+    appId: APPLINK_APP_ID,
+    baseUrl: APPLINK_BASE,
+    mode: isLive ? 'Live Production' : 'Sandbox Fallback',
+    shortCode: '21213',
+    keyword: 'aether',
+    dailyPriceTk: 1.0,
+    revenueSharePct: 40,
+    metrics
   });
-
-  let liveSarees = [];
-  sareeResults.forEach(r => {
-    if (r.status === "fulfilled" && r.value?.products) {
-      r.value.products.forEach(p => {
-        const img = p.images?.[0]?.src || "";
-        if (!img) return;
-        const v0 = p.variants?.[0] || {};
-        const col = detectColour(`${p.title || ""} ${(p.tags || []).join(" ")} ${v0.title || ""} ${v0.option1 || ""}`);
-        liveSarees.push({
-          category: "Saree / Sari",
-          gender: "Women",
-          colour: col,
-          img
-        });
-      });
-    }
-  });
-
-  const validLive = liveYellow.filter(x => x.img);
-  const allSareePhotos = [...validLive.filter(v => v.category === "Saree / Sari"), ...liveSarees];
-  const yellowBalanced = validLive.slice(0, 470);
-
-  // Round-robin counters per bucket so consecutive cards never repeat the same photo
-  const bucketCounters = {};
-  const pickFromPool = (key, pool) => {
-    if (!pool.length) return null;
-    const c = bucketCounters[key] || 0;
-    bucketCounters[key] = c + 1;
-    return pool[c % pool.length];
-  };
-
-  const enrichedStatic = STATIC_BD_CATALOG.map(item => {
-    let pool = [];
-    let key = `${item.category}_${item.gender}_${item.colour}`;
-
-    if (item.category === "Saree / Sari" && allSareePhotos.length > 0) {
-      pool = allSareePhotos.filter(v => v.colour === item.colour);
-      if (pool.length < 3) {
-        pool = allSareePhotos;
-        key = `saree_all_${item.colour}`;
-      }
-    } else {
-      pool = validLive.filter(v => v.category === item.category && v.gender === item.gender && v.colour === item.colour);
-      if (!pool.length) {
-        pool = validLive.filter(v => v.category === item.category && v.gender === item.gender);
-        key = `${item.category}_${item.gender}`;
-      }
-      if (!pool.length) {
-        pool = validLive.filter(v => v.category === item.category);
-        key = `${item.category}`;
-      }
-      if (!pool.length) {
-        pool = validLive.filter(v => v.gender === item.gender && v.colour === item.colour);
-        key = `${item.gender}_${item.colour}`;
-      }
-      if (!pool.length) {
-        pool = validLive;
-        key = "all";
-      }
-    }
-
-    const chosen = pickFromPool(key, pool);
-    const finalCol = chosen && chosen.colour !== "Multi" ? chosen.colour : item.colour;
-
-    return {
-      ...item,
-      colour: finalCol,
-      title: `${item.brand} ${finalCol} ${item.baseName}`,
-      img: chosen ? chosen.img : ""
-    };
-  });
-
-  const mixed = [];
-  const maxLen = Math.max(enrichedStatic.length, yellowBalanced.length);
-  for (let i = 0; i < maxLen; i++) {
-    if (i < enrichedStatic.length) mixed.push(enrichedStatic[i]);
-    if (i < yellowBalanced.length) mixed.push(yellowBalanced[i]);
-  }
-
-  const seen = new Set();
-  cachedCatalog = mixed.filter(x => (seen.has(x.id) ? false : seen.add(x.id)));
-  cacheTime = Date.now();
-  console.log(`Catalog ready: ${cachedCatalog.length} products | Live Saree photos loaded: ${allSareePhotos.length}`);
-  return cachedCatalog;
-}
-
-app.get("/api/bd-products", async (req, res) => {
-  if (cachedCatalog && Date.now() - cacheTime < 300000) return res.json(cachedCatalog);
-  res.json(await buildCatalog());
 });
 
-async function callAI(promptText) {
+app.get('/api/weather', async (req, res) => {
+  const city = (req.query.city || 'dhaka').toLowerCase();
+  const data = await fetchDivisionWeather(city);
+  res.json({ weather: data, divisions: DIVISIONS });
+});
+
+app.get('/api/marketplace', async (req, res) => {
+  const city = (req.query.city || 'dhaka').toLowerCase();
+  const gender = req.query.gender || 'All';
+  const category = req.query.category || 'All';
+  const tier = req.query.tier || 'All';
+  const brand = req.query.brand || 'All';
+  const sort = req.query.sort || 'match';
+  const idsParam = (req.query.ids || '').trim();
+  const maxBudget = Number(req.query.maxBudget) || 15000;
+  const search = (req.query.q || '').toLowerCase().trim();
+  const page = Math.max(1, Number(req.query.page) || 1);
+  const limit = Math.min(60, Math.max(12, Number(req.query.limit) || 24));
+
+  const weather = await fetchDivisionWeather(city);
+  const idSet = idsParam ? new Set(idsParam.split(',').map(s => s.trim()).filter(Boolean)) : null;
+
+  const filtered = [];
+  for (const item of MARKETPLACE_LISTINGS) {
+    if (idSet && !idSet.has(item.id)) continue;
+    if (gender !== 'All' && item.gender !== gender) continue;
+    if (category !== 'All' && item.category !== category) continue;
+    if (tier !== 'All' && (item.tier || 'Local Boutique') !== tier) continue;
+    if (brand !== 'All' && item.sellerName !== brand) continue;
+    if (item.price > maxBudget) continue;
+    if (search) {
+      const hay = `${item.title} ${item.sellerName} ${item.fabric} ${item.category} ${item.district} ${item.colorName}`.toLowerCase();
+      if (!hay.includes(search)) continue;
+    }
+    let score = 74;
+    if (item.weatherTag === weather.tag) score += 23;
+    else if (item.weatherTag === 'Mild') score += 12;
+    if (weather.tag === 'Heatwave' && item.breathability >= 92) score += 2;
+    filtered.push({ ...item, weatherMatchScore: Math.min(99, score) });
+  }
+
+  if (sort === 'price_asc') filtered.sort((a, b) => a.price - b.price);
+  else if (sort === 'price_desc') filtered.sort((a, b) => b.price - a.price);
+  else if (sort === 'discount_desc') filtered.sort((a, b) => b.discountPct - a.discountPct);
+
+  const start = (page - 1) * limit;
+  const paged = filtered.slice(start, start + limit);
+
+  res.json({
+    weather,
+    totalCatalog: MARKETPLACE_LISTINGS.length,
+    filteredCount: filtered.length,
+    page,
+    limit,
+    hasMore: start + limit < filtered.length,
+    listings: paged,
+    brandDirectory: OFFICIAL_BRAND_DIRECTORY,
+    metrics
+  });
+});
+
+app.post('/api/bundle/build', async (req, res) => {
+  const { city = 'dhaka', gender = 'Women', budget = 5000 } = req.body || {};
+  const weather = await fetchDivisionWeather(city);
+  const maxB = Math.max(1200, Number(budget) || 5000);
+
+  const pool = MARKETPLACE_LISTINGS.filter(x => gender === 'All' || x.gender === gender);
+  const top = pool.find(x => !['Footwear', 'Bags & Totes', 'Jacket', 'Cardigan'].includes(x.category) && x.weatherTag === weather.tag && x.price <= maxB * 0.65)
+    || pool.find(x => !['Footwear', 'Bags & Totes'].includes(x.category) && x.price <= maxB * 0.7)
+    || pool[0];
+  const footwear = pool.find(x => x.category === 'Footwear' && x.id !== top?.id) || MARKETPLACE_LISTINGS.find(x => x.category === 'Footwear');
+  const bagOrLayer = pool.find(x => (x.category === 'Bags & Totes' || x.category === 'Jacket' || x.category === 'Cardigan') && x.id !== top?.id && (top.price + footwear.price + x.price) <= maxB);
+
+  const items = [top, footwear, bagOrLayer].filter(Boolean);
+  const subtotal = items.reduce((s, x) => s + x.price, 0);
+  const bundleDiscount = Math.round(subtotal * 0.05);
+  res.json({
+    weather,
+    items,
+    subtotal,
+    bundleDiscount,
+    bundleTotal: subtotal - bundleDiscount
+  });
+});
+
+app.get('/api/marketplace/compare-shops', (req, res) => {
+  const specKey = req.query.specKey;
+  const matches = [];
+  const seenShops = new Set();
+  for (const item of MARKETPLACE_LISTINGS) {
+    if (item.specKey === specKey && !seenShops.has(item.sellerName)) {
+      seenShops.add(item.sellerName);
+      matches.push({ ...item, weatherMatchScore: 92 });
+      if (matches.length >= 4) break;
+    }
+  }
+  res.json({ matches });
+});
+
+app.post('/api/marketplace/listings', (req, res) => {
+  const {
+    sellerName,
+    district = 'Dhaka',
+    title,
+    category = 'Kurti',
+    gender = 'Women',
+    fabric = 'Pure Cotton',
+    price,
+    discountPct = 15,
+    weatherTag = 'Heatwave',
+    occasion = 'Varsity / Office',
+    orderUrl
+  } = req.body || {};
+
+  if (!sellerName || !title || !price) {
+    return res.status(400).json({ error: 'sellerName, title, and price are required.' });
+  }
+
+  const numPrice = Math.max(150, Number(price));
+  const disc = Math.min(60, Math.max(0, Number(discountPct) || 0));
+  const orig = disc > 0 ? Math.round(numPrice / (1 - disc / 100)) : numPrice;
+
+  const newItem = {
+    id: `MKT-${Date.now().toString().slice(-4)}`,
+    sellerName: String(sellerName).slice(0, 48),
+    sellerType: 'F-Commerce Verified',
+    district,
+    title: String(title).slice(0, 64),
+    category,
+    gender,
+    fabric,
+    breathability: fabric.toLowerCase().includes('cotton') || fabric.toLowerCase().includes('linen') ? 94 : 84,
+    price: numPrice,
+    originalPrice: orig,
+    discountPct: disc,
+    weatherTag,
+    occasion,
+    colorHex: '#f5efe6',
+    accentHex: '#d4a359',
+    imageUrl: category.toLowerCase().includes('panjabi') ? '/items/panjabi.jpg' : category.toLowerCase().includes('saree') ? '/items/saree.jpg' : category.toLowerCase().includes('monsoon') ? '/items/jacket.jpg' : category.toLowerCase().includes('footwear') ? '/items/loafers.jpg' : category.toLowerCase().includes('shirt') ? '/items/shirt.jpg' : '/items/kurti.jpg',
+    iconType: category.toLowerCase().includes('panjabi') ? 'panjabi'
+      : category.toLowerCase().includes('saree') ? 'saree'
+      : category.toLowerCase().includes('monsoon') ? 'jacket'
+      : category.toLowerCase().includes('footwear') ? 'shoe'
+      : category.toLowerCase().includes('shirt') ? 'shirt' : 'kurti',
+    stock: 25,
+    flashDealCode: `AETHER-${Math.floor(100 + Math.random() * 899)}`,
+    isProExclusiveDeal: disc >= 20,
+    orderUrl: orderUrl || 'https://aether-ojwh.onrender.com/#seller-hub'
+  };
+
+  MARKETPLACE_LISTINGS.unshift(newItem);
+  metrics.partnerListings = MARKETPLACE_LISTINGS.length;
+  metrics.b2bCampaignRevenueTk += 250; // Featured seller onboarding credit
+
+  res.status(201).json({ status: 'created', listing: newItem, metrics });
+});
+
+app.post('/api/wardrobe/match', async (req, res) => {
+  const { city = 'dhaka', occasion = 'Varsity / Office', items = [] } = req.body || {};
+  const weather = await fetchDivisionWeather(city);
+
+  const tops = items.filter(i => ['Top', 'Shirt', 'Kurti', 'Panjabi', 'Tee'].includes(i.slot));
+  const bottoms = items.filter(i => ['Bottom', 'Pant', 'Chino', 'Palazzo'].includes(i.slot));
+  const layers = items.filter(i => ['Layer', 'Jacket', 'Shawl', 'Footwear'].includes(i.slot));
+
+  const pickBest = (arr, fallback) => {
+    if (!arr.length) return fallback;
+    const weatherFit = arr.find(x => x.weatherTag === weather.tag);
+    return (weatherFit || arr[0]).name;
+  };
+
+  const chosenTop = pickBest(tops, 'Breathable Light Cotton Top');
+  const chosenBottom = pickBest(bottoms, 'Relaxed Tapered Chino / Palazzo');
+  const chosenLayer = weather.tag === 'Monsoon'
+    ? pickBest(layers, 'Waterproof Compact Shell + EVA Loafers')
+    : weather.tag === 'Cool'
+      ? pickBest(layers, 'Lightweight Knit Cardigan')
+      : pickBest(layers, 'Breathable Sneakers / Sandals');
+
+  const missingDeal = MARKETPLACE_LISTINGS.find(l => l.weatherTag === weather.tag) || MARKETPLACE_LISTINGS[0];
+
+  res.json({
+    weather,
+    occasion,
+    outfit: {
+      top: chosenTop,
+      bottom: chosenBottom,
+      layerOrFootwear: chosenLayer,
+      summary: `For ${weather.tempC}°C (${weather.bn}) & ${occasion}: pair your ${chosenTop} with ${chosenBottom} and ${chosenLayer}.`
+    },
+    suggestedUpgrade: missingDeal
+  });
+});
+
+
+app.post('/api/orders', (req, res) => {
+  const { items = [], customerPhone = '', district = 'Dhaka', promoCode = '', paymentMethod = 'Cash on Delivery' } = req.body || {};
+  if (!Array.isArray(items) || !items.length) {
+    return res.status(400).json({ error: 'Cart is empty.' });
+  }
+  const subtotal = items.reduce((s, it) => s + (Number(it.price) || 0) * (Number(it.qty) || 1), 0);
+  const discount = promoCode.toUpperCase().startsWith('AETHER-') ? Math.round(subtotal * 0.1) : 0;
+  const total = Math.max(0, subtotal - discount);
+  const commission = Math.round(total * 0.05);
+
+  const order = {
+    orderId: `AE-${Date.now().toString().slice(-6)}`,
+    district,
+    paymentMethod,
+    subtotal,
+    discount,
+    total,
+    commission,
+    itemsCount: items.reduce((s, it) => s + (Number(it.qty) || 1), 0),
+    createdAt: new Date().toISOString()
+  };
+  orders.unshift(order);
+  metrics.ordersCount += 1;
+  metrics.gmvTk += total;
+  metrics.commissionProfitTk += commission;
+
+  res.status(201).json({ status: 'confirmed', order, metrics });
+});
+
+// ---------------- AI STYLIST (GROQ + GEMINI 2.5 FLASH RACE + DETERMINISTIC FALLBACK) ----------------
+app.post('/api/stylist', async (req, res) => {
+  const { city = 'dhaka', occasion = 'Varsity / Office', budget = 2500, gender = 'Women', lang = 'en', query = '' } = req.body || {};
+  const weather = await fetchDivisionWeather(city);
+  const topMatches = MARKETPLACE_LISTINGS
+    .filter(l => l.price <= Number(budget) && (gender === 'All' || gender === 'Unisex' || l.gender === gender || l.gender === 'Unisex'))
+    .slice(0, 3);
+
+  const prompt = `You are Aether, Bangladesh's smart weather-adaptive fashion stylist.
+Live weather in ${weather.name}: ${weather.tempC}C, ${weather.humidity}% humidity, ${weather.rainProb}% rain probability (${weather.tag}).
+User request: Occasion="${occasion}", Gender="${gender}", Budget=${budget} BDT, Language="${lang === 'bn' ? 'Bengali (বাংলা)' : 'English'}", Notes="${query}".
+Return STRICT JSON with keys:
+- "outfitTitle": short catchy title
+- "topPick": specific garment & fabric
+- "bottomPick": specific pant/skirt/pair
+- "footwear": weather-safe footwear
+- "fabricReason": 1-2 sentences explaining why this fits ${weather.tempC}C & ${weather.rainProb}% rain
+- "proTip": 1 short styling/savings tip`;
+
   const tasks = [];
 
   if (process.env.GROQ_API_KEY) {
     tasks.push((async () => {
       const ctrl = new AbortController();
-      const t = setTimeout(() => ctrl.abort(), 4500);
+      const t = setTimeout(() => ctrl.abort(), 5000);
       try {
-        const r = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-          method: "POST",
+        const r = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+          method: 'POST',
           signal: ctrl.signal,
-          headers: { "Content-Type": "application/json", Authorization: `Bearer ${process.env.GROQ_API_KEY}` },
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${process.env.GROQ_API_KEY}` },
           body: JSON.stringify({
-            model: "meta-llama/llama-4-scout-17b-16e-instruct",
-            messages: [{ role: "user", content: promptText }],
+            model: 'llama-3.3-70b-versatile',
+            messages: [{ role: 'user', content: prompt }],
             temperature: 0.5,
-            max_tokens: 420,
-            response_format: { type: "json_object" }
+            max_tokens: 380,
+            response_format: { type: 'json_object' }
           })
         });
         const data = await r.json();
-        if (data.choices?.[0]?.message?.content) return JSON.parse(data.choices[0].message.content);
-        throw new Error("Groq empty");
+        const text = data.choices?.[0]?.message?.content;
+        if (!text) throw new Error('Groq empty');
+        return { provider: 'Groq Llama 3.3', ...JSON.parse(text) };
       } finally {
         clearTimeout(t);
       }
@@ -351,162 +594,165 @@ async function callAI(promptText) {
 
   if (process.env.GEMINI_API_KEY) {
     tasks.push((async () => {
-      const response = await ai.models.generateContent({
-        model: "gemini-3.5-flash-lite",
-        contents: [{ text: promptText }],
-        config: { responseMimeType: "application/json" }
-      });
-      return JSON.parse(response.text);
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 5500);
+      try {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${process.env.GEMINI_API_KEY}`;
+        const r = await fetch(url, {
+          method: 'POST',
+          signal: ctrl.signal,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: { responseMimeType: 'application/json', temperature: 0.5 }
+          })
+        });
+        const data = await r.json();
+        const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!text) throw new Error('Gemini empty');
+        return { provider: 'Gemini 2.5 Flash', ...JSON.parse(text) };
+      } finally {
+        clearTimeout(t);
+      }
     })());
   }
 
-  if (!tasks.length) throw new Error("No AI keys");
-  return await Promise.any(tasks);
-}
-
-function findSmartPicks(message, genderHint) {
-  const catalog = cachedCatalog || [];
-  const m = message.toLowerCase();
-  const budgetMatch = m.match(/(\d{3,5})/);
-  const maxBudget = budgetMatch ? Number(budgetMatch[1]) : 99999;
-
-  const isFestive = /(wedding|biye|holud|eid|party|festive|marriage|sari|saree)/.test(m);
-  const words = m.split(/\s+/).filter(w => w.length > 2);
-
-  let pool = catalog.filter(i => i.price <= maxBudget);
-  if (genderHint && genderHint !== "All") {
-    const gPool = pool.filter(i => i.gender === genderHint);
-    if (gPool.length) pool = gPool;
-  }
-
-  const scored = pool.map(i => {
-    let s = 0;
-    const hay = `${i.title} ${i.brand} ${i.category} ${i.colour} ${i.event}`.toLowerCase();
-    words.forEach(w => { if (hay.includes(w)) s += 3; });
-    if (isFestive && i.event === "Eid / Festive") s += 4;
-    return { item: i, s };
-  }).sort((a, b) => b.s - a.s);
-
-  const seenBrands = new Set();
-  const picks = [];
-  for (const x of scored) {
-    if (!seenBrands.has(x.item.brand) || picks.length < 3) {
-      picks.push(x.item);
-      seenBrands.add(x.item.brand);
+  let aiResult = null;
+  if (tasks.length) {
+    try {
+      aiResult = await Promise.any(tasks);
+    } catch {
+      aiResult = null;
     }
-    if (picks.length >= 3) break;
   }
-  return picks;
-}
 
-app.post("/api/dress-chat", async (req, res) => {
-  const { message = "", context = "", gender = "Women", fitProfile = {}, history = [] } = req.body;
-  const picks = findSmartPicks(message, gender);
-  const pickSummary = picks.map(i => `${i.brand} "${i.title}" (Tk ${i.price}, ${i.fabric})`).join(" | ");
+  if (!aiResult) {
+    const isBn = lang === 'bn';
+    aiResult = {
+      provider: 'Aether Weather Engine',
+      outfitTitle: isBn ? `${weather.bn} স্পেশাল ${occasion} লুক` : `${weather.name} ${weather.tag} ${occasion} Edit`,
+      topPick: weather.tag === 'Monsoon'
+        ? (isBn ? 'কুইক-ড্রাই কটন-নাইলন ওভারশার্ট বা ব্রিদেবল কুর্তি' : 'Quick-Dry Cotton-Nylon Overshirt or Breathable Kurti')
+        : (isBn ? '১০০% লিনেন বা তাঁত কটন শার্ট / কুর্তি' : '100% Flax Linen or Handloom Taant Cotton Top'),
+      bottomPick: isBn ? 'হালকা রঙের চিনো বা ওয়াইড-লেগ কটন প্যান্ট' : 'Light-shade Tapered Chino or Wide-Leg Cotton Palazzo',
+      footwear: weather.tag === 'Monsoon'
+        ? (isBn ? 'ওয়াটারপ্রুফ EVA লোফার বা গ্রিপ স্যান্ডেল' : 'Waterproof EVA Loafers or Anti-Slip Sandals')
+        : (isBn ? 'ব্রিদেবল ক্যানভাস স্নিকার্স বা চামড়ার স্যান্ডেল' : 'Breathable Canvas Sneakers or Open Sandals'),
+      fabricReason: isBn ? weather.adviceBn : weather.adviceEn,
+      proTip: isBn
+        ? `বাজেট ৳${budget}-এর মধ্যে পার্টনার বুটিক ডিল আনলক করতে Pro (৳১/দিন) চালু রাখুন।`
+        : `Unlock Pro Flash Deals (Tk 1/day) to save 25-30% on partner boutique pieces under ৳${budget}.`
+    };
+  }
 
+  res.json({ weather, recommendation: aiResult, matchedListings: topMatches });
+});
+
+// ---------------- BANGLALINK APPLINK APIs (APP_019281) ----------------
+app.post('/api/otp/request', async (req, res) => {
   try {
-    const recent = history.slice(-4).map(h => `${h.role}: ${h.text}`).join("\n");
-    const prompt = `You are Aether Fashion Buddy, a warm, fast Bangladeshi stylist friend.
-RULES:
-1. Understand English, Bengali (বাংলা), and Banglish (e.g. "amar kalke biye", "kom dam e panjabi"). Reply in the SAME language style the user used.
-2. Always format outfit suggestions as a clean bullet list with \n line breaks and **bold** labels:
-Short 1-line intro
-• **Option 1:** Brand + Outfit (Tk Price) — Fabric & why it suits
-• **Option 2:** Brand + Outfit (Tk Price) — Fabric & why it suits
-• **Option 3:** Brand + Outfit (Tk Price) — Fabric & why it suits
-• **Fit Tip:** Size ${fitProfile.recommendedSize || "M"} advice + quick styling tip
-
-Fit Profile: Height=${fitProfile.height || "165"}cm, Weight=${fitProfile.weight || "60"}kg, Body=${fitProfile.body || "Regular"}, Chest=${fitProfile.chest || "38"}, Size=${fitProfile.recommendedSize || "M"}.
-Context: ${context}.
-Matched Store Picks: ${pickSummary || "Aarong, Yellow, Infinity, Sailor, Cats Eye, Ecstasy"}.
-Recent: ${recent}
-User: "${message}"
-Return JSON only: { "reply": "..." }`;
-
-    const aiRes = await callAI(prompt);
-    res.json({
-      reply: aiRes.reply,
-      picks: picks.map(p => ({ id: p.id, title: p.title, brand: p.brand, price: p.price, img: p.img }))
-    });
+    const { phone } = req.body || {};
+    if (!phone) return res.status(400).json({ statusCode: 'E400', statusDetail: 'Phone number required' });
+    const data = await callAppLink('/otp/request', { subscriberId: formatMsisdn(phone) });
+    res.json(data);
   } catch (err) {
-    const m = message.toLowerCase();
-    const isBanglish = /(amar|ami|kalke|biye|porbo|taka|valo|kom|dam|kemon|lagbe|dekhao|ki)/.test(m);
-    const listLines = picks.map((p, idx) => `• **Option ${idx + 1}:** ${p.brand} ${p.title} (**Tk ${p.price}**) — ${p.fabric}`).join("\n");
-    const reply = isBanglish
-      ? `Tomar jonno best kichu outfit list kore dilam:\n${listLines}\n• **Fit Tip:** Tomar profile onujayi **Size ${fitProfile.recommendedSize || "M"}** best hobe. Niche card-e click kore details dekho!`
-      : `Here are the best matching outfits from our live catalog:\n${listLines}\n• **Fit Tip:** Based on your profile, **Size ${fitProfile.recommendedSize || "M"}** is ideal. Tap any outfit card below to inspect!`;
-    res.json({
-      reply,
-      picks: picks.map(p => ({ id: p.id, title: p.title, brand: p.brand, price: p.price, img: p.img }))
-    });
+    res.status(500).json({ statusCode: 'E500', statusDetail: err.message });
   }
 });
 
-app.post("/api/otp/request", async (req, res) => {
-  const { phone } = req.body;
+app.post('/api/otp/verify', async (req, res) => {
   try {
-    if (!process.env.APPLINK_PASSWORD || process.env.APPLINK_PASSWORD === "PENDING_APPROVAL") {
-      return res.json({ version: "1.0", statusCode: "S1000", referenceNo: "MOCK_REF_12345", statusDetail: "Mock OTP sent (use 123456)" });
-    }
-    const r = await fetch(`${process.env.APPLINK_BASE_URL}/otp/request`, {
-      method: "POST", headers: { "Content-Type": "application/json;charset=utf-8" },
-      body: JSON.stringify({ version: "1.0", applicationId: process.env.APPLINK_APP_ID, password: process.env.APPLINK_PASSWORD, subscriberId: `tel:${phone}` })
+    const { phone, otp = '123456', referenceNo = '' } = req.body || {};
+    const data = await callAppLink('/otp/verify', {
+      subscriberId: formatMsisdn(phone),
+      referenceNo,
+      otp
     });
-    res.json(await r.json());
-  } catch (e) {
-    res.json({ version: "1.0", statusCode: "S1000", referenceNo: "MOCK_REF_12345", statusDetail: "Demo OTP sent (use 123456)" });
+
+    if (data.statusCode === 'S1000' || data.mode === 'sandbox-fallback') {
+      const cleanPhone = String(phone || '').replace(/\D/g, '');
+      if (!proUsers.has(cleanPhone)) {
+        proUsers.add(cleanPhone);
+        metrics.proSubscribers += 1;
+        metrics.dailySubscriptionTk += 1;
+      }
+    }
+    res.json({ ...data, proActive: true, metrics });
+  } catch (err) {
+    res.status(500).json({ statusCode: 'E500', statusDetail: err.message });
   }
 });
 
-app.post("/api/otp/verify", async (req, res) => {
-  const { phone, referenceNo, otp } = req.body;
+app.post('/api/subscription/unsubscribe', async (req, res) => {
   try {
-    if (!process.env.APPLINK_PASSWORD || process.env.APPLINK_PASSWORD === "PENDING_APPROVAL") {
-      return res.json({ version: "1.0", statusCode: otp === "123456" ? "S1000" : "E1000", subscriptionStatus: otp === "123456" ? "REGISTERED" : "FAILED", statusDetail: otp === "123456" ? "AppLink Pro Active!" : "Invalid OTP" });
-    }
-    const r = await fetch(`${process.env.APPLINK_BASE_URL}/otp/verify`, {
-      method: "POST", headers: { "Content-Type": "application/json;charset=utf-8" },
-      body: JSON.stringify({ version: "1.0", applicationId: process.env.APPLINK_APP_ID, password: process.env.APPLINK_PASSWORD, referenceNo, otp, subscriberId: `tel:${phone}` })
+    const { phone } = req.body || {};
+    const data = await callAppLink('/subscription/send', {
+      action: '0',
+      subscriberId: formatMsisdn(phone)
     });
-    res.json(await r.json());
-  } catch (e) {
-    res.json({ version: "1.0", statusCode: otp === "123456" ? "S1000" : "E1000", subscriptionStatus: otp === "123456" ? "REGISTERED" : "FAILED", statusDetail: otp === "123456" ? "AppLink Pro Active!" : "Invalid OTP" });
+    const cleanPhone = String(phone || '').replace(/\D/g, '');
+    if (proUsers.has(cleanPhone)) {
+      proUsers.delete(cleanPhone);
+      metrics.proSubscribers = Math.max(0, metrics.proSubscribers - 1);
+    }
+    res.json({ ...data, proActive: false, metrics });
+  } catch (err) {
+    res.status(500).json({ statusCode: 'E500', statusDetail: err.message });
   }
 });
 
-app.post("/api/subscription/unsubscribe", async (req, res) => {
-  const { phone } = req.body;
+app.post('/api/sms/send', async (req, res) => {
   try {
-    if (!process.env.APPLINK_PASSWORD || process.env.APPLINK_PASSWORD === "PENDING_APPROVAL") {
-      return res.json({ version: "1.0", statusCode: "S1000", subscriptionStatus: "UNREGISTERED", statusDetail: "Pro subscription cancelled. Returned to Free Tier." });
-    }
-    const r = await fetch(`${process.env.APPLINK_BASE_URL}/subscription/send`, {
-      method: "POST", headers: { "Content-Type": "application/json;charset=utf-8" },
-      body: JSON.stringify({ version: "1.0", applicationId: process.env.APPLINK_APP_ID, password: process.env.APPLINK_PASSWORD, action: "0", subscriberId: `tel:${phone}` })
+    const { phone, message } = req.body || {};
+    const text = message || 'Aether Pro Alert: Rain/Heatwave fashion deal unlocked! 27% off Taant & Linen at Partner Boutiques. Code: AETHER-TAANT27';
+    const data = await callAppLink('/sms/send', {
+      message: text,
+      destinationAddresses: [formatMsisdn(phone)]
     });
-    res.json(await r.json());
-  } catch (e) {
-    res.json({ version: "1.0", statusCode: "S1000", subscriptionStatus: "UNREGISTERED", statusDetail: "Pro subscription cancelled. Returned to Free Tier." });
+    metrics.smsAlertsSent += 1;
+    res.json({ ...data, metrics });
+  } catch (err) {
+    res.status(500).json({ statusCode: 'E500', statusDetail: err.message });
   }
 });
 
-app.post("/api/sms/send", async (req, res) => {
-  const { phone, message } = req.body;
+// MO SMS Webhook for Banglalink Short Code 21213 (Keyword: aether)
+app.post('/api/sms/receive', async (req, res) => {
   try {
-    if (!process.env.APPLINK_PASSWORD || process.env.APPLINK_PASSWORD === "PENDING_APPROVAL") {
-      return res.json({ version: "1.0", statusCode: "S1000", statusDetail: "Mock SMS sent successfully", preview: message });
+    const body = req.body || {};
+    const rawMsg = String(body.message || body.text || 'aether dhaka').trim().toLowerCase();
+    const sender = body.sourceAddress || body.subscriberId || body.phone || '8801955272475';
+    metrics.moSmsReceived += 1;
+
+    if (rawMsg.includes('stop') || rawMsg.includes('unsub')) {
+      const unsub = await callAppLink('/subscription/send', { action: '0', subscriberId: formatMsisdn(sender) });
+      return res.json({ statusCode: 'S1000', reply: 'You have unsubscribed from Aether daily alerts.', unsub });
     }
-    const r = await fetch(`${process.env.APPLINK_BASE_URL}/sms/send`, {
-      method: "POST", headers: { "Content-Type": "application/json;charset=utf-8" },
-      body: JSON.stringify({ version: "1.0", applicationId: process.env.APPLINK_APP_ID, password: process.env.APPLINK_PASSWORD, message, destinationAddresses: [`tel:${phone}`] })
+
+    const matchedCity = Object.keys(DIVISIONS).find(c => rawMsg.includes(c)) || 'dhaka';
+    const weather = await fetchDivisionWeather(matchedCity);
+    const deal = MARKETPLACE_LISTINGS.find(l => l.weatherTag === weather.tag) || MARKETPLACE_LISTINGS[0];
+
+    const replyText = `Aether (${weather.name} ${weather.tempC}C, ${weather.rainProb}% rain): Wear ${deal.fabric}. Deal: ${deal.title} Tk${deal.price} (${deal.discountPct}% OFF, Code: ${deal.flashDealCode}).`;
+
+    // Optionally dispatch MT SMS reply if live
+    const mt = await callAppLink('/sms/send', {
+      message: replyText,
+      destinationAddresses: [formatMsisdn(sender)]
     });
-    res.json(await r.json());
-  } catch (e) {
-    res.json({ version: "1.0", statusCode: "S1000", statusDetail: "Demo SMS sent successfully", preview: message });
+    metrics.smsAlertsSent += 1;
+
+    res.json({ statusCode: 'S1000', statusDetail: 'MO SMS processed', reply: replyText, mt, metrics });
+  } catch (err) {
+    res.status(500).json({ statusCode: 'E500', statusDetail: err.message });
   }
 });
 
-app.listen(process.env.PORT || 3000, () => {
-  console.log(`Aether running on http://localhost:${process.env.PORT || 3000}`);
-  buildCatalog();
+app.get('*', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'index.html'));
+});
+
+app.listen(PORT, () => {
+  console.log(`Aether 3.5 (25,200+ Cross-BD Hub) running on port ${PORT} | AppLink ID: ${APPLINK_APP_ID}`);
+  fetchDivisionWeather('dhaka').catch(() => {});
 });
