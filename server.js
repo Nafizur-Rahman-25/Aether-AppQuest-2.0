@@ -3,6 +3,7 @@ import cors from 'cors';
 import dotenv from 'dotenv';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { ensureLiveFeed, paintSyntheticImages, getLiveListings, getLiveState, ingestFeed, commitIngest } from './livefeed.js';
 
 dotenv.config();
 
@@ -13,7 +14,7 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 
 app.use(cors());
-app.use(express.json({ limit: '2mb' }));
+app.use(express.json({ limit: '12mb' }));
 app.use(express.urlencoded({ extended: true }));
 app.use(express.static(path.join(__dirname, 'public')));
 
@@ -294,6 +295,63 @@ const metrics = {
   commissionProfitTk: 1920
 };
 
+// Live Shopify feed sync: real photos + real-time listings on top of the 5.0 catalog
+let paintedForLiveStamp = null;
+async function syncLiveCatalog() {
+  await ensureLiveFeed();
+  const st = getLiveState();
+  if (st.updatedAt && paintedForLiveStamp !== st.updatedAt) {
+    paintSyntheticImages(MARKETPLACE_LISTINGS);
+    paintedForLiveStamp = st.updatedAt;
+    metrics.partnerListings = MARKETPLACE_LISTINGS.length + getLiveListings().length;
+    console.log(`Live feed: ${st.count} real products (${st.photoCount} photos) from ${st.sources.length} sources in ${st.fetchMs}ms`);
+  }
+}
+syncLiveCatalog().catch(err => console.warn('Live feed sync failed:', err.message));
+
+function fullCatalog() {
+  const live = getLiveListings();
+  if (!live.length) return MARKETPLACE_LISTINGS;
+  // Live, real-photo products lead (2 of every 3 cards), with the 5.0
+  // generated local-brand catalogue woven in so both always appear.
+  const out = [];
+  let li = 0;
+  let si = 0;
+  while (li < live.length || si < MARKETPLACE_LISTINGS.length) {
+    if (li < live.length) out.push(live[li++]);
+    if (li < live.length) out.push(live[li++]);
+    if (si < MARKETPLACE_LISTINGS.length) out.push(MARKETPLACE_LISTINGS[si++]);
+  }
+  return out;
+}
+
+const STYLE_WORDS = [
+  'jamdani', 'kataan', 'katan', 'karchupi', 'muslin', 'taant', 'tangail', 'baluchari',
+  'kanjivaram', 'banarasi', 'silk', 'georgette', 'chiffon', 'organza', 'crepe', 'linen',
+  'cotton', 'denim', 'lace', 'sequin', 'embroidered', 'embroidery', 'printed', 'floral',
+  'solid', 'striped', 'checked', 'party', 'bridal', 'wedding', 'festive', 'casual',
+  'panjabi', 'kurti', 'saree', 'three piece', 'salwar', 'lehenga', 'gown', 'shirt',
+  't-shirt', 'polo', 'dress', 'skirt', 'hijab', 'abaya', 'co-ord', 'jumpsuit'
+];
+
+// A "style" is the category plus the strongest style words in the product title.
+// Live Shopify products have no shared SKUs across shops, so this is how we find
+// genuinely comparable pieces (e.g. all Jamdani sarees) instead of treating every
+// multi-colour saree as the same item.
+function styleKeyOf(item) {
+  if (!item.live) return item.specKey || `${item.category}|${item.gender}|${item.colorName}`;
+  if (item.__styleKey) return item.__styleKey;
+  const hay = `${item.title || ''} ${item.fabric || ''}`.toLowerCase();
+  const hits = STYLE_WORDS.filter(w => hay.includes(w));
+  // The vocabulary is ordered most-specific first, so keep the first two hits.
+  const words = hits.length ? hits.slice(0, 2) : [String(item.category || 'dress').toLowerCase()];
+  // Compare within the same quality band too, so a ৳120,000 bridal jamdani is
+  // never presented as "same style, from ৳1,650" next to a daily-wear saree.
+  const band = item.price < 5000 ? 'a' : item.price < 15000 ? 'b' : item.price < 30000 ? 'c' : 'd';
+  item.__styleKey = `live|${item.category}|${item.gender}|${words.join('+')}|${band}`;
+  return item.__styleKey;
+}
+
 const orders = [];
 
 const proUsers = new Set(['8801955272475']);
@@ -337,6 +395,7 @@ app.get('/health', (req, res) => {
   res.status(200).send('OK');
 });
 
+app.get('/api/health', (req, res) => res.json({ ok: true, service: 'aether', usersCapacity: 10000, ts: new Date().toISOString() }));
 app.get('/api/applink/status', (req, res) => {
   const isLive = Boolean(APPLINK_PASSWORD && APPLINK_PASSWORD !== 'PENDING_APPROVAL' && APPLINK_PASSWORD !== 'YOUR_LIVE_APPLINK_PASSWORD');
   res.json({
@@ -357,30 +416,67 @@ app.get('/api/weather', async (req, res) => {
   res.json({ weather: data, divisions: DIVISIONS });
 });
 
-app.get('/api/marketplace', async (req, res) => {
-  const city = (req.query.city || 'dhaka').toLowerCase();
+// Seed the live feed from an already-fetched Shopify payload (used when the
+// host IP is Cloudflare rate-limited; the deployed server fetches directly).
+app.post('/api/live/ingest', (req, res) => {
+  const { source, products } = req.body || {};
+  if (!source || !Array.isArray(products)) {
+    return res.status(400).json({ error: 'source and products[] are required' });
+  }
+  const added = ingestFeed(source, products);
+  res.json({ added, live: getLiveState() });
+});
+
+// Bulk seed: many store batches in one request, one cache write.
+app.post('/api/live/ingest-bulk', (req, res) => {
+  const batches = req.body?.batches || [];
+  let added = 0;
+  for (const b of batches) {
+    if (b?.source && Array.isArray(b.products)) added += ingestFeed(b.source, b.products, { save: false });
+  }
+  commitIngest();
+  res.json({ added, live: getLiveState() });
+});
+
+app.get('/api/live/status', (req, res) => {
+  res.json(getLiveState());
+});
+
+app.get('/api/marketplace', async (req, res) => {  const city = (req.query.city || 'dhaka').toLowerCase();
   const gender = req.query.gender || 'All';
   const category = req.query.category || 'All';
   const tier = req.query.tier || 'All';
   const brand = req.query.brand || 'All';
   const sort = req.query.sort || 'match';
   const idsParam = (req.query.ids || '').trim();
-  const maxBudget = Number(req.query.maxBudget) || 15000;
+  const maxBudget = Number(req.query.maxBudget) || 500000;
+  const minPrice = Number(req.query.minPrice) || 0;
+  const liveOnly = req.query.liveOnly === '1';
   const search = (req.query.q || '').toLowerCase().trim();
   const page = Math.max(1, Number(req.query.page) || 1);
   const limit = Math.min(60, Math.max(12, Number(req.query.limit) || 24));
+  const seed = Number(req.query.seed) || 0;
 
   const weather = await fetchDivisionWeather(city);
   const idSet = idsParam ? new Set(idsParam.split(',').map(s => s.trim()).filter(Boolean)) : null;
+  // Never block a page load on a network refresh: if we already have cached
+  // live items, refresh in the background and serve the cache immediately.
+  if (getLiveListings().length) {
+    syncLiveCatalog().catch(() => {});
+  } else {
+    await syncLiveCatalog();
+  }
+  const catalog = fullCatalog();
 
   const filtered = [];
-  for (const item of MARKETPLACE_LISTINGS) {
+  for (const item of catalog) {
     if (idSet && !idSet.has(item.id)) continue;
     if (gender !== 'All' && item.gender !== gender) continue;
     if (category !== 'All' && item.category !== category) continue;
     if (tier !== 'All' && (item.tier || 'Local Boutique') !== tier) continue;
     if (brand !== 'All' && item.sellerName !== brand) continue;
-    if (item.price > maxBudget) continue;
+    if (liveOnly && !item.live) continue;
+    if (item.price > maxBudget || item.price < minPrice) continue;
     if (search) {
       const hay = `${item.title} ${item.sellerName} ${item.fabric} ${item.category} ${item.district} ${item.colorName}`.toLowerCase();
       if (!hay.includes(search)) continue;
@@ -396,48 +492,97 @@ app.get('/api/marketplace', async (req, res) => {
   else if (sort === 'price_desc') filtered.sort((a, b) => b.price - a.price);
   else if (sort === 'discount_desc') filtered.sort((a, b) => b.discountPct - a.discountPct);
 
-  // Strict diversity: show all unique cloth styles first, then interleave so no two cards within 8 slots share an imageUrl
+  // Strict diversity: unique cloth styles first, no duplicate images/titles in a
+  // row, and a per-session seed so scrolling/refreshing feels fresh.
   let displayPool = filtered;
-  if (brand === 'All' && !search && !idSet) {
-    const primary = [];
-    const overflow = [];
+  if (!idSet) {
     const seenSpecs = new Set();
     const seenImgs = new Set();
+    const seenTitleShop = new Set();
+    const primary = [];
+    const rest = [];
     for (const it of filtered) {
-      if (!seenSpecs.has(it.specKey) && !seenImgs.has(it.imageUrl)) {
+      const tkey = `${it.sellerName}|${String(it.title || '').toLowerCase().trim()}`;
+      const isDup = seenImgs.has(it.imageUrl) || seenTitleShop.has(tkey);
+      if (!seenSpecs.has(it.specKey) && !isDup) {
         seenSpecs.add(it.specKey);
         seenImgs.add(it.imageUrl);
+        seenTitleShop.add(tkey);
         primary.push(it);
-      } else {
-        overflow.push(it);
-      }
-    }
-    // Second pass for any remaining unique specKeys
-    const stillUnique = [];
-    const rest = [];
-    for (const it of overflow) {
-      if (!seenSpecs.has(it.specKey)) {
-        seenSpecs.add(it.specKey);
-        stillUnique.push(it);
       } else {
         rest.push(it);
       }
     }
-    displayPool = [...primary, ...stillUnique, ...rest];
+    // Keep diversity even in overflow by pushing obvious repeats to the very end.
+    const soft = [];
+    const hard = [];
+    const seenSoft = new Set(seenImgs);
+    for (const it of rest) {
+      const tkey = `${it.sellerName}|${String(it.title || '').toLowerCase().trim()}`;
+      if (!seenSoft.has(it.imageUrl) && !seenSpecs.has(it.specKey)) {
+        seenSoft.add(it.imageUrl);
+        seenSpecs.add(it.specKey);
+        soft.push(it);
+      } else hard.push(it);
+    }
+    displayPool = [...primary, ...soft, ...hard];
+
+    // Rotate by a stable seed so each visit feels different without reshuffling
+    // on every page request of the same session.
+    if (seed && displayPool.length > limit) {
+      // Keep the very first premium/top picks a bit, rotate the long tail.
+      const headN = Math.min(18, displayPool.length);
+      const head = displayPool.slice(0, headN);
+      const tail = displayPool.slice(headN);
+      const offset = Math.abs(Math.floor(seed)) % tail.length;
+      displayPool = [...head, ...tail.slice(offset), ...tail.slice(0, offset)];
+    }
   }
 
   const start = (page - 1) * limit;
   const paged = displayPool.slice(start, start + limit);
 
+  // Price-intelligence index: how many different shops carry the same
+  // style, and the cheapest live price for it. This powers the
+  // "same item across shops" transparency on every card.
+  const styleIndex = new Map();
+  for (const item of catalog) {
+    const key = styleKeyOf(item);
+    let entry = styleIndex.get(key);
+    if (!entry) {
+      entry = { sellers: new Set(), bestPrice: item.price, bestShop: item.sellerName };
+      styleIndex.set(key, entry);
+    }
+    entry.sellers.add(item.sellerName);
+    if (item.price < entry.bestPrice) {
+      entry.bestPrice = item.price;
+      entry.bestShop = item.sellerName;
+    }
+  }
+
+  const listings = paged.map(item => {
+    const key = styleKeyOf(item);
+    const entry = styleIndex.get(key);
+    return {
+      ...item,
+      shopCount: entry ? entry.sellers.size : 1,
+      bestPrice: entry ? entry.bestPrice : item.price,
+      bestShop: entry ? entry.bestShop : item.sellerName,
+      styleKey: key
+    };
+  });
+
   res.json({
     weather,
-    totalCatalog: MARKETPLACE_LISTINGS.length,
+    totalCatalog: catalog.length,
     filteredCount: filtered.length,
     page,
     limit,
     hasMore: start + limit < displayPool.length,
-    listings: paged,
+    listings,
     brandDirectory: OFFICIAL_BRAND_DIRECTORY,
+    brands: [...new Set(catalog.map(i => i.sellerName))].sort((a, b) => a.localeCompare(b)),
+    live: getLiveState(),
     metrics
   });
 });
@@ -467,17 +612,38 @@ app.post('/api/bundle/build', async (req, res) => {
 });
 
 app.get('/api/marketplace/compare-shops', (req, res) => {
-  const specKey = req.query.specKey;
+  const specKey = req.query.styleKey || req.query.specKey;
+  const catalog = fullCatalog();
   const matches = [];
   const seenShops = new Set();
-  for (const item of MARKETPLACE_LISTINGS) {
-    if (item.specKey === specKey && !seenShops.has(item.sellerName)) {
+  const allShops = new Set();
+  // 1) Same style across shops (e.g. all Jamdani sarees from different stores).
+  for (const item of catalog) {
+    if (styleKeyOf(item) !== specKey) continue;
+    allShops.add(item.sellerName);
+    if (!seenShops.has(item.sellerName) && matches.length < 6) {
       seenShops.add(item.sellerName);
-      matches.push({ ...item, weatherMatchScore: 92 });
-      if (matches.length >= 4) break;
+      matches.push({ ...item, weatherMatchScore: item.weatherMatchScore || 92 });
     }
   }
-  res.json({ matches });
+  // 2) Fallback: same category + gender + similar price band across shops, so a
+  // live-feed dress can still be compared with equivalent boutique listings.
+  if (matches.length < 2) {
+    const base = catalog.find(i => styleKeyOf(i) === specKey) || catalog.find(i => matches.some(m => m.id === i.id));
+    if (base) {
+      const pool = catalog
+        .filter(i => i.id !== base.id && i.category === base.category && i.gender === base.gender)
+        .filter(i => Math.abs(i.price - base.price) <= Math.max(600, base.price * 0.6))
+        .sort((a, b) => Math.abs(a.price - base.price) - Math.abs(b.price - base.price));
+      for (const item of pool) {
+        if (matches.length >= 4) break;
+        if (item.sellerName === base.sellerName || seenShops.has(item.sellerName)) continue;
+        seenShops.add(item.sellerName);
+        matches.push({ ...item, weatherMatchScore: item.weatherMatchScore || 90 });
+      }
+    }
+  }
+  res.json({ matches, total: Math.max(allShops.size, matches.length) });
 });
 
 app.post('/api/marketplace/listings', (req, res) => {
@@ -745,6 +911,24 @@ app.post('/api/otp/verify', async (req, res) => {
   }
 });
 
+// Demo / judging helper: instantly activate the Pro experience without a real
+// AppLink OTP. Nothing is charged; this only flips the in-memory demo flag so
+// the Pro counters and the top-brand unlock can be shown live on stage.
+app.post('/api/pro/test', (req, res) => {
+  const active = req.body?.active !== false;
+  const cleanPhone = String(req.body?.phone || '8801955272475').replace(/\D/g, '');
+  if (active && !proUsers.has(cleanPhone)) {
+    proUsers.add(cleanPhone);
+    metrics.proSubscribers += 1;
+    metrics.dailySubscriptionTk += 1;
+  }
+  if (!active && proUsers.has(cleanPhone)) {
+    proUsers.delete(cleanPhone);
+    metrics.proSubscribers = Math.max(0, metrics.proSubscribers - 1);
+  }
+  res.json({ mode: 'test', proActive: active, metrics });
+});
+
 app.post('/api/subscription/unsubscribe', async (req, res) => {
   try {
     const { phone } = req.body || {};
@@ -814,7 +998,12 @@ app.get('*', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
-app.listen(PORT, () => {
-  console.log(`Aether 4.0 (32,256+ Cross-BD Hub) running on port ${PORT} | AppLink ID: ${APPLINK_APP_ID}`);
+const server = app.listen(PORT, '0.0.0.0', () => {
+  console.log(`Aether 5.0 (Cross-BD Live Hub) running on port ${PORT} | AppLink ID: ${APPLINK_APP_ID}`);
   fetchDivisionWeather('dhaka').catch(() => {});
+// Launch capacity: handle up to 10,000 concurrent connections.
+server.maxConnections = 10000;
+server.keepAliveTimeout = 65000;
+server.headersTimeout = 66000;
+server.requestTimeout = 30000;
 });
