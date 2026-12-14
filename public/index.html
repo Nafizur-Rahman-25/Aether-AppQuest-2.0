@@ -833,7 +833,7 @@
         </div>
         <select id="tierFilter">
           <option value="All">All Tiers (Local + Top Brands)</option>
-          <option value="Local Boutique">Local Boutiques (Free)</option>
+          <option value="Local Boutique">🧺 Local Boutiques (Free)</option>
           <option value="Top Brand">Top Brands (Pro ৳1/day)</option>
         </select>
         <select id="brandFilter">
@@ -857,10 +857,9 @@
           <option value="Apex">Apex</option>
           <option value="Bata BD">Bata BD</option>
           <option value="Twelve BD">Twelve BD</option>
-          <option value="Dhakai Loom Collective">Dhakai Loom Collective</option>
-          <option value="Sylhet Tea-Estate Linen">Sylhet Tea-Estate Linen</option>
-          <option value="Chattogram Coastal Fit">Chattogram Coastal Fit</option>
-          <option value="Tangail Heritage Weaves">Tangail Heritage Weaves</option>
+          <option value="Levin">Levin (Local Boutique)</option>
+          <option value="VectorBazar">VectorBazar (Local Boutique)</option>
+          <option value="Keedlee">Keedlee (Local Boutique)</option>
         </select>
         <select id="genderFilter">
           <option value="All">All Genders</option>
@@ -1636,11 +1635,11 @@
               </div>
               <div class="dress-cta">
                 ${locked
-                  ? `<button class="order-btn locked" onclick="event.stopPropagation();openProModal('🔒 ${esc(item.sellerName)} is a top-brand partner. Activate Pro (or Test Mode) to see details, compare prices across shops, and order this piece.')">🔒 ${isBn ? 'প্রো আনলক' : 'Unlock Pro'}</button>`
-                  : `<button class="order-btn" onclick="event.stopPropagation();addToBag('${item.id}');showToast('🛍️ Added to Aether Bag!')">🛍️ ${isBn ? 'Aether-এ অর্ডার' : 'Order on Aether'}</button>`}
+                  ? `<button class="order-btn locked" onclick="event.stopPropagation();openProModal('🔐 ${esc(item.sellerName)} is a top-brand partner. Activate Pro (or Test Mode) to see details, compare prices across shops, and order this piece.')">🔐 ${isBn ? 'প্রো আনলক' : 'Unlock Pro'}</button>`
+                  : `<button class="order-btn" onclick="event.stopPropagation();addToBag('${item.id}');showToast('🧺 Added to Aether Bag!')">🧺 ${isBn ? 'Aether-এ অর্ডার' : 'Order on Aether'}</button>`}
                 ${locked
-                  ? `<button class="store-btn" onclick="event.stopPropagation();openProModal('🔒 Unlock Pro to open top-brand store links and compare this exact style across shops.')">🔒 Store</button>`
-                  : `<a href="${item.orderUrl}" target="_blank" rel="noopener" onclick="event.stopPropagation()" class="store-btn">🌐 Store</a>`}
+                  ? `<button class="store-btn" onclick="event.stopPropagation();openProModal('🔐 Unlock Pro to open top-brand store links and compare this exact style across shops.')">🔐 Store</button>`
+                  : `<a href="${item.orderUrl}" target="_blank" rel="noopener" onclick="event.stopPropagation()" class="store-btn">🪄 Store</a>`}
               </div>
             </div>
           </article>
@@ -1798,11 +1797,11 @@
               ${item.originalPrice > item.price ? `<span style="text-decoration:line-through;color:var(--muted);">৳${Number(item.originalPrice).toLocaleString()}</span>` : ''}
               ${item.discountPct ? `<span style="color:var(--emerald);font-weight:700;">-${item.discountPct}% OFF</span>` : ''}
             </div>
-            <div>🏷️ Flash Promo Code: <b style="color:var(--emerald);">${item.flashDealCode}</b></div>
+            <div>🍬 Flash Promo Code: <b style="color:var(--emerald);">${item.flashDealCode}</b></div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;">
-              <button class="btn btn-emerald" onclick="addToBag('${item.id}');closeModal('detailModal');document.getElementById('bagModal').classList.add('open');renderBag();">🛍️ Order on Aether</button>
-              <a href="${item.orderUrl}" target="_blank" rel="noopener" class="btn" style="text-decoration:none;">🌐 Visit Official Store ↗</a>
-              <button class="btn" onclick="closeModal('detailModal');compareSameAcrossShops('${item.styleKey || item.specKey}')">🔍 Compare This Style in Other Shops</button>
+              <button class="btn btn-emerald" onclick="addToBag('${item.id}');closeModal('detailModal');document.getElementById('bagModal').classList.add('open');renderBag();">🧺 Order on Aether</button>
+              <a href="${item.orderUrl}" target="_blank" rel="noopener" class="btn" style="text-decoration:none;">🪄 Visit Official Store</a>
+              <button class="btn" onclick="closeModal('detailModal');compareSameAcrossShops('${item.styleKey || item.specKey}')">🪞 Compare This Style in Other Shops</button>
             </div>
           </div>
         </div>`;

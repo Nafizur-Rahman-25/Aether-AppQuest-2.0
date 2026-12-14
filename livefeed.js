@@ -15,61 +15,16 @@ const SHOPS = [
   { key: 'patchee', name: 'The Patchee', district: 'Dhaka', url: 'https://thepatchee.com', tier: 'Top Brand', pages: 7 },
   { key: 'klothen', name: 'Klothen', district: 'Dhaka', url: 'https://klothen.shop', tier: 'Top Brand', pages: 6 },
   { key: 'turaag', name: 'Turaag Active', district: 'Dhaka', url: 'https://turaag.com', tier: 'Top Brand', pages: 4 },
-  { key: 'levin', name: 'Levin', district: 'Dhaka', url: 'https://levin.com.bd', tier: 'Local Boutique', pages: 4 },
   { key: 'innersense', name: 'Inner Sense', district: 'Dhaka', url: 'https://innersensebd.com', tier: 'Top Brand', pages: 3 },
-  { key: 'vectorbazar', name: 'VectorBazar', district: 'Dhaka', url: 'https://vectorbazarbd.com', tier: 'Local Boutique', pages: 3 },
   { key: 'craftsman', name: 'Craftsman Fashion', district: 'Dhaka', url: 'https://craftsmanfashion.com', tier: 'Top Brand', pages: 3 },
   { key: 'klimb', name: 'Klimb', district: 'Dhaka', url: 'https://klimbbd.com', tier: 'Top Brand', pages: 3 },
   { key: 'lamode', name: 'La Mode BD', district: 'Dhaka', url: 'https://lamodebd.com', tier: 'Top Brand', pages: 3 },
-  { key: 'keedlee', name: 'Keedlee', district: 'Dhaka', url: 'https://keedlee.com', tier: 'Local Boutique', pages: 3 },
-  { key: 'headgear', name: 'Head Gear', district: 'Dhaka', url: 'https://headgearbd.com', tier: 'Local Boutique', pages: 2 },
-  { key: 'krh', name: 'KRH Shop', district: 'Rajbari', url: 'https://www.krhshop.com', tier: 'Local Boutique', pages: 2 },
-  { key: 'defclo', name: 'DEFCLO', district: 'Dhaka', url: 'https://defclo.com', tier: 'Local Boutique', pages: 2 },
-  { key: 'fabrilife', name: 'Fabrilife', district: 'Dhaka', url: 'https://fabrilife.com', tier: 'Local Boutique', pages: 2 },
-  { key: 'rang', name: 'Rang Bangladesh', district: 'Dhaka', url: 'https://rang-bd.com', tier: 'Local Boutique', pages: 2 },
-  { key: 'goodybro', name: 'GoodyBro', district: 'Dhaka', url: 'https://goodybro.com', tier: 'Local Boutique', pages: 1 },
-  { key: 'zuqo', name: 'ZUQO', district: 'Dhaka', url: 'https://zuqo.shop', tier: 'Local Boutique', pages: 1 },
-  { key: 'jotey', name: 'Jotey', district: 'Dhaka', url: 'https://www.jotey.com.bd', tier: 'Local Boutique', pages: 1 },
-  { key: 'trenzy', name: 'Trenzy', district: 'Dhaka', url: 'https://trenzy.com.bd', tier: 'Local Boutique', pages: 1 },
-  { key: 'worthsports', name: 'Worth Sports', district: 'Dhaka', url: 'https://worthsportsbd.com', tier: 'Local Boutique', pages: 1 },
-  { key: 'trendstar', name: 'Little Trendstar', district: 'Dhaka', url: 'https://trendstarbd.com', tier: 'Local Boutique', pages: 1 },
-  { key: '1and9', name: '1 & 9 Apparel', district: 'Dhaka', url: 'https://1and9apparel.com', tier: 'Local Boutique', pages: 1 },
-  { key: 'levelup', name: 'Level Up Infinite', district: 'Dhaka', url: 'https://levelupinfinite.com', tier: 'Local Boutique', pages: 1 },
-  { key: 'tattoo', name: 'Tattoo Inspired Apparel', district: 'Dhaka', url: 'https://tattooinspiredapparel.com', tier: 'Local Boutique', pages: 1 },
-  { key: 'classiccozy', name: 'Classic & Cozy', district: 'Dhaka', url: 'https://classicandcozy.com', tier: 'Local Boutique', pages: 1 },
-  { key: 'clothmetic', name: 'Clothmetic', district: 'Dhaka', url: 'https://clothmetic.com', tier: 'Local Boutique', pages: 6 },
-  { key: 'kiara', name: 'Kiara by PM', district: 'Dhaka', url: 'https://kiarabypm.com', tier: 'Local Boutique', pages: 6 },
-  { key: 'noksha', name: 'Noksha', district: 'Dhaka', url: 'https://noksha.shop', tier: 'Local Boutique', pages: 6 },
-  { key: 'nokshiarong', name: 'Nokshiarong', district: 'Dhaka', url: 'https://nokshiarong.com', tier: 'Local Boutique', pages: 6 },
-  { key: 'nrbstyle', name: 'NRB Style', district: 'Dhaka', url: 'https://nrbstyle.com', tier: 'Local Boutique', pages: 6 },
-  { key: 'fibra', name: 'Fibra BD', district: 'Dhaka', url: 'https://fibrabd.com', tier: 'Local Boutique', pages: 6 },
-  { key: 'febrione', name: 'Febrione', district: 'Dhaka', url: 'https://febrione.com', tier: 'Local Boutique', pages: 6 },
-  { key: 'sabahnoor', name: 'Sabah Noor', district: 'Dhaka', url: 'https://sabahnoor.bd', tier: 'Local Boutique', pages: 6 },
-  { key: 'rangaan', name: 'Rangaan', district: 'Dhaka', url: 'https://rangaan.com', tier: 'Local Boutique', pages: 6 },
-  { key: 'stylemaniacs', name: 'Style Maniacs', district: 'Dhaka', url: 'https://stylemaniacs.com', tier: 'Local Boutique', pages: 6 },
-  { key: 'bangalitrendz', name: 'Bangali Trendz', district: 'Dhaka', url: 'https://bangalitrendz.com', tier: 'Local Boutique', pages: 6 },
-  { key: 'versebd', name: 'Verse BD', district: 'Dhaka', url: 'https://versebd.com', tier: 'Local Boutique', pages: 6 },
-  { key: 'optionbd', name: 'Option BD', district: 'Dhaka', url: 'https://optionbd.com', tier: 'Local Boutique', pages: 6 },
-  { key: 'boldnglam', name: 'Bold n Glam', district: 'Dhaka', url: 'https://boldnglam.com', tier: 'Local Boutique', pages: 6 },
-  { key: 'dheo', name: 'Dheo', district: 'Dhaka', url: 'https://dheo.com', tier: 'Local Boutique', pages: 6 },
-  { key: 'mhraihan', name: 'MH Raihan', district: 'Dhaka', url: 'https://mhraihan.com', tier: 'Local Boutique', pages: 6 },
-  { key: 'karkuma', name: 'Karkuma', district: 'Dhaka', url: 'https://karkuma.com', tier: 'Local Boutique', pages: 6 },
-  { key: 'naagorik', name: 'Naagorik', district: 'Dhaka', url: 'https://naagorik.com', tier: 'Local Boutique', pages: 6 },
-  { key: 'tophijab', name: 'Top Hijab BD', district: 'Dhaka', url: 'https://tophijabbd.com', tier: 'Local Boutique', pages: 6 },
-  { key: 'hera', name: 'Hera Clothing', district: 'Dhaka', url: 'https://heraclothing.com', tier: 'Local Boutique', pages: 6 },
-  { key: 'bloombags', name: 'Bloom Bags BD', district: 'Dhaka', url: 'https://bloombagsbd.com', tier: 'Local Boutique', pages: 6 },
-  { key: 'pixmellow', name: 'Pixmellow', district: 'Dhaka', url: 'https://pixmellow.com', tier: 'Local Boutique', pages: 6 },
-  { key: 'dotprint', name: 'Dot Print', district: 'Dhaka', url: 'https://dotprint.ltd', tier: 'Local Boutique', pages: 6 },
-  { key: 'curato', name: 'Curato', district: 'Dhaka', url: 'https://curato.com.bd', tier: 'Local Boutique', pages: 6 },
-  { key: 'moarbd', name: 'Moar BD', district: 'Dhaka', url: 'https://moarbd.com', tier: 'Local Boutique', pages: 6 },
-  { key: 'bancoff', name: 'Bancoff', district: 'Dhaka', url: 'https://bancoff.com', tier: 'Local Boutique', pages: 6 },
-  { key: 'grid99', name: '99 Grid', district: 'Dhaka', url: 'https://99grid.com', tier: 'Local Boutique', pages: 6 },
-  { key: 'fourclock', name: "4 O'Clock Official", district: 'Dhaka', url: 'https://4oclockofficial.com', tier: 'Local Boutique', pages: 6 },
-  { key: 'motionrepublic', name: 'Motion Republic', district: 'Dhaka', url: 'https://motionrepublic.net', tier: 'Local Boutique', pages: 6 },
-  { key: 'rustrevive', name: 'Rust Revive', district: 'Dhaka', url: 'https://rustrevive.store', tier: 'Local Boutique', pages: 6 },
-  { key: 'wenexus', name: 'WeNexus', district: 'Dhaka', url: 'https://wenexus.io', tier: 'Local Boutique', pages: 6 },
-  { key: 'lovepaperie', name: 'Made with Love Paperie', district: 'Dhaka', url: 'https://madewithlovepaperies.com', tier: 'Local Boutique', pages: 6 }
-];
+
+  // Local brands (only 3 for now)
+  { key: 'levin', name: 'Levin', district: 'Dhaka', url: 'https://levin.com.bd', tier: 'Local Boutique', pages: 4 },
+  { key: 'vectorbazar', name: 'VectorBazar', district: 'Dhaka', url: 'https://vectorbazarbd.com', tier: 'Local Boutique', pages: 3 },
+  { key: 'keedlee', name: 'Keedlee', district: 'Dhaka', url: 'https://keedlee.com', tier: 'Local Boutique', pages: 3 }
+]
 
 // Business rule for the pitch: Aether indexes mostly top brands, with only a
 // small "local artisan" corner that stays free. Three real boutiques keep the
@@ -96,12 +51,13 @@ function shopByLiveId(id) {
 // without re-downloading 30,000 products.
 function applyShopMeta(it) {
   const shop = shopByName(it.sellerName) || shopByLiveId(it.id);
-  if (!shop) return it;
+  if (!shop) return null; // drop products from disabled/removed sources
   return {
     ...it,
+    sellerName: shop.name || it.sellerName,
     tier: shop.tier || it.tier,
     district: shop.district || it.district,
-    delivery: shop.tier === 'Top Brand' ? '2-4 Days Nationwide' : '3-5 Days Courier'
+    delivery: shop.tier === 'Top Brand' ? '2-4 Days Nationwide' : '2-4 Days COD / Courier'
   };
 }
 
@@ -248,7 +204,7 @@ function mapProduct(p, shopKey, shopName) {
     occasion: festive ? 'Eid / Festive' : 'Casual',
     stock: 3 + (seed % 18),
     rating: `${(4.6 + (seed % 4) / 10).toFixed(1)}\u2605`,
-    delivery: shop.tier === 'Top Brand' ? '2-4 Days Nationwide' : '3-5 Days Courier',
+    delivery: shop.tier === 'Top Brand' ? '2-4 Days Nationwide' : '2-4 Days COD / Courier',
     returns: '7-Day Exchange',
     craftBadge: premium ? 'Premium Live' : 'Live Verified',
     shopNote: `Real-time catalog sync from ${shop.name || shopName}.`,
